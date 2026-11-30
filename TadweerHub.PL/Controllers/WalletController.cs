@@ -2,18 +2,34 @@
 using TadweerHub.PL.Mock;
 using TadweerHub.PL.ViewModels.Wallets;
 
-namespace TadweerHub.PL.Controllers
+namespace TadweerHub.PL.Controllers;
+
+public class WalletController : Controller
 {
-    public class WalletController : Controller
+    [HttpGet]
+    public IActionResult Index()
     {
-        public IActionResult Index()
+        ViewBag.Transactions = MockData.WalletTransactions;
+        return View(MockData.Wallet);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Deposit(decimal amount)
+    {
+        if (amount > 0)
         {
-            var vm = new WalletIndexVM
+            MockData.Wallet.Available += amount;
+            MockData.WalletTransactions.Insert(0, new WalletTransactionVM
             {
-                Summary = MockData.Wallet,
-                Transactions = MockData.WalletTransactions
-            };
-            return View(vm);
+                Date = DateTime.Now,
+                Description = "شحن رصيد (تجريبي)",
+                OrderNo = null,
+                Amount = amount,
+                Status = "completed"
+            });
+            TempData["Success"] = $"تم شحن {amount:N0} ج.م بنجاح في رصيدك المتاح.";
         }
+        return RedirectToAction(nameof(Index));
     }
 }

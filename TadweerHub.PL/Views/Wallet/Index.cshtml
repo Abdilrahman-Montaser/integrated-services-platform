@@ -27,6 +27,13 @@
             <div>@TempData["Success"]</div>
         </div>
     }
+    @if (TempData["Error"] != null)
+    {
+        <div class="note mb-4">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>@TempData["Error"]</div>
+        </div>
+    }
 
     <!-- كروت الرصيد -->
     <div class="row g-4 mb-4">

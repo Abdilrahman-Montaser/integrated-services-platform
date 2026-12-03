@@ -1,4 +1,5 @@
-﻿using TadweerHub.DAL.Contexts;
+﻿using Microsoft.EntityFrameworkCore;
+using TadweerHub.DAL.Contexts;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Repositories.Interfaces;
 
@@ -12,7 +13,10 @@ namespace TadweerHub.DAL.Repositories.Classes
         public IEnumerable<WalletTransaction> GetByWalletId(int walletId)
         {
             return context.Set<WalletTransaction>()
+                .AsNoTracking()
+                .Include(t => t.Order)
                 .Where(t => t.WalletId == walletId)
+                .OrderByDescending(t => t.CreatedAt)
                 .ToList();
         }
     }

@@ -1,4 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using TadweerHub.BLL.Interfaces;
+using TadweerHub.DAL.Entities;
+using TadweerHub.DAL.Enums;
 using TadweerHub.PL.Mock;
 using TadweerHub.PL.ViewModels.Wallets;
 
@@ -6,30 +9,65 @@ namespace TadweerHub.PL.Controllers;
 
 public class WalletController : Controller
 {
+    private readonly IWalletService _walletService;
+
+    public WalletController(IWalletService walletService)
+    {
+        _walletService = walletService;
+    }
+    private const int CurrentUserId = 1;
     [HttpGet]
     public IActionResult Index()
     {
-        ViewBag.Transactions = MockData.WalletTransactions;
-        return View(MockData.Wallet);
+        var wallet = _walletService.GetWallet(CurrentUserId);
+        var summary = new WalletSummaryVM
+        {
+            Available = wallet.AvailableBalance,
+            Held = wallet.HeldBalance
+        };
+        ViewBag.Transactions = _walletService.GetTransactions(CurrentUserId)
+                  .Select(ToVM)
+                  .ToList();
+
+        return View(summary);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Deposit(decimal amount)
     {
-        if (amount > 0)
         {
-            MockData.Wallet.Available += amount;
-            MockData.WalletTransactions.Insert(0, new WalletTransactionVM
+            try
             {
-                Date = DateTime.Now,
-                Description = "شحن رصيد (تجريبي)",
-                OrderNo = null,
-                Amount = amount,
-                Status = "completed"
-            });
-            TempData["Success"] = $"تم شحن {amount:N0} ج.م بنجاح في رصيدك المتاح.";
+                _walletService.Deposit(CurrentUserId, amount);
+                TempData["Success"] = $"تم شحن {amount:N0} ج.م بنجاح في رصيدك المتاح.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+            return RedirectToAction(nameof(Index));
         }
-        return RedirectToAction(nameof(Index));
     }
+    private static WalletTransactionVM ToVM(WalletTransaction t) => new()
+    {
+        Date = t.CreatedAt,
+        Description = t.Type switch
+        {
+            TransactionType.Deposit => "شحن رصيد",
+            TransactionType.Withdrawal => "سحب رصيد",
+            TransactionType.EscrowHold => "حجز ضمان لطلب شراء",
+            TransactionType.EscrowRelease => "إفراج الضمان للمصنع",
+            TransactionType.Refund => "استرداد مبلغ",
+            _ => "حركة"
+        },
+        OrderNo = t.Order?.OrderNo,
+        Amount = t.Amount,
+        Status = t.Status switch
+        {
+            TransactionStatus.Pending => "pending",
+            TransactionStatus.Failed => "rejected",
+            _ => "completed"
+        }
+    };
 }

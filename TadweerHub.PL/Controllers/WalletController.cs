@@ -1,31 +1,39 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using TadweerHub.BLL.Interfaces;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Enums;
-using TadweerHub.PL.Mock;
 using TadweerHub.PL.ViewModels.Wallets;
 
 namespace TadweerHub.PL.Controllers;
 
+[Authorize]
 public class WalletController : Controller
 {
     private readonly IWalletService _walletService;
+    private readonly UserManager<User> _userManager;
 
-    public WalletController(IWalletService walletService)
+    public WalletController(IWalletService walletService, UserManager<User> userManager)
     {
         _walletService = walletService;
+        _userManager = userManager;
     }
-    private const int CurrentUserId = 1;
+    private int GetCurrentUserId()
+    {
+        var user = _userManager.GetUserAsync(User).Result;
+        return user!.Id;
+    }
     [HttpGet]
     public IActionResult Index()
     {
-        var wallet = _walletService.GetWallet(CurrentUserId);
+        var wallet = _walletService.GetWallet(GetCurrentUserId());
         var summary = new WalletSummaryVM
         {
             Available = wallet.AvailableBalance,
             Held = wallet.HeldBalance
         };
-        ViewBag.Transactions = _walletService.GetTransactions(CurrentUserId)
+        ViewBag.Transactions = _walletService.GetTransactions(GetCurrentUserId())
                   .Select(ToVM)
                   .ToList();
 
@@ -39,7 +47,7 @@ public class WalletController : Controller
         {
             try
             {
-                _walletService.Deposit(CurrentUserId, amount);
+                _walletService.Deposit(GetCurrentUserId(), amount);
                 TempData["Success"] = $"تم شحن {amount:N0} ج.م بنجاح في رصيدك المتاح.";
             }
             catch (InvalidOperationException ex)

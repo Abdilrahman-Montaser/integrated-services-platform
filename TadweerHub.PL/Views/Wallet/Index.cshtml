@@ -13,9 +13,9 @@
             <p>إدارة رصيد الورشة والمبالغ المحجوزة للطلبات الجارية.</p>
         </div>
         <form asp-controller="Wallet" asp-action="Deposit" method="post" class="d-flex gap-2">
-            <input type="hidden" name="amount" value="25000" />
+            <input type="number" name="amount" value="25000" min="1" step="1" class="form-control" required/>
             <button type="submit" class="btn btn-tw-primary">
-                <i class="bi bi-plus-circle"></i> شحن 25,000 ج.م (تجريبي)
+                <i class="bi bi-plus-circle"></i> شحن الرصيد
             </button>
         </form>
     </div>

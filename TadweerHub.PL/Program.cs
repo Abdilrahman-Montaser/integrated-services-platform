@@ -1,9 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using TadweerHub.BLL.Interfaces;
 using TadweerHub.BLL.Services.Classes;
 using TadweerHub.BLL.Services.Interfaces;
-using TadweerHub.BLL.Services;
 using TadweerHub.DAL.Contexts;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Repositories.Classes;

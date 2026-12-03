@@ -1,6 +1,4 @@
-﻿@using System.Globalization
-@using TadweerHub.PL.ViewModels.Admin
-@model List<PendingAccountVM>
+﻿@model List<PendingAccountVM>
 @{
     ViewData["Title"] = "الحسابات المعلّقة";
 
@@ -51,6 +49,14 @@
         <a href="#">ورش<span class="mono">@workshops</span></a>
         <a href="#">سائقون<span class="mono">@drivers</span></a>
     </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="note mb-4">
+            <i class="bi bi-check-circle-fill"></i>
+            <div>@TempData["Success"]</div>
+        </div>
+    }
 
     <div class="tw-card">
         <table class="tw-table">

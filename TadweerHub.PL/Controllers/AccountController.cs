@@ -71,8 +71,13 @@ namespace TadweerHub.PL.Controllers
                 return View(model);
             }
 
-            var home = MockSession.HomeRoute(user.Role.ToString().ToLower());
-            return RedirectToAction(home.Action, home.Controller);
+            var (homeController, homeAction) =
+            User.IsInRole("Workshop") ? ("Lots", "Index") :
+            User.IsInRole("Factory") ? ("Factory", "Dashboard") :
+            User.IsInRole("Driver") ? ("Driver", "Index") :
+            User.IsInRole("Admin") ? ("Admin", "Dashboard") :
+                                    ("Home", "Index");
+            return RedirectToAction(homeAction, homeController);
         }
 
         [HttpGet]
@@ -83,7 +88,6 @@ namespace TadweerHub.PL.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterVM model)
         {
             if (!ModelState.IsValid) return View(model);
@@ -173,7 +177,6 @@ namespace TadweerHub.PL.Controllers
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await signInManager.SignOutAsync();

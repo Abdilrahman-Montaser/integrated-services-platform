@@ -13,6 +13,10 @@
                     <p class="text-muted-tw fs-13 mb-0">ادخل بيانات حسابك لمتابعة اللوطات والطلبات والمحفظة.</p>
                 </div>
 
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success fs-13 mb-3">@TempData["Success"]</div>
+                }
                 <form asp-controller="Account" asp-action="Login" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger fs-13 mb-3"></div>
 

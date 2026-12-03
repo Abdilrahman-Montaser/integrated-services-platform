@@ -32,4 +32,7 @@ public class RegisterVM
     // حقول السائق
     public string? VehicleType { get; set; }
     public string? PlateNumber { get; set; }
+
+    public IFormFile? Doc1 { get; set; }
+    public IFormFile? Doc2 { get; set; }
 }

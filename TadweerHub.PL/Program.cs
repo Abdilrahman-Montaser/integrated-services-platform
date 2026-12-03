@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.BLL.Services.Classes;
+using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Contexts;
+using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Repositories.Classes;
 using TadweerHub.DAL.Repositories.Interfaces;
+using TadweerHub.DAL.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,10 +14,23 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<TadweerHubDbContext>(options =>
     options.UseSqlServer(connectionString));
-//builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-//builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
-//    .AddEntityFrameworkStores<TadweerHubDbContext>();
+builder.Services.AddIdentity<User, IdentityRole<int>>(options =>
+{
+    options.Password.RequireDigit = true;
+    options.Password.RequiredLength = 6;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = false;
+    options.User.RequireUniqueEmail = true;
+})
+    .AddEntityFrameworkStores<TadweerHubDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/Login";
+});
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IWalletRepository, WalletRepository>();
@@ -24,10 +40,16 @@ builder.Services.AddScoped<ILotRepository, LotRepository>();
 builder.Services.AddScoped<ILotImageRepository, LotImageRepository>();
 builder.Services.AddScoped<IMaterialTypeRepository, MaterialTypeRepository>();
 builder.Services.AddScoped<IRegistrationRequestRepository, RegistrationRequestRepository>();
-builder.Services.AddScoped<IAdminServices, AdminServices>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IDeliveryRepository, DeliveryRepository>();
-builder.Services.AddScoped<IDisputeRepository,DisputeRepository>();
+builder.Services.AddScoped<IDisputeRepository, DisputeRepository>();
+builder.Services.AddScoped<IFactoryRepository, FactoryRepository>();
+builder.Services.AddScoped<IWorkshopRepository, WorkshopRepository>();
+builder.Services.AddScoped<IDriverRepository, DriverRepository>();
+builder.Services.AddScoped<IRegistrationDocumentRepository, RegistrationDocumentRepository>();
+
+builder.Services.AddScoped<IAdminServices, AdminServices>();
+builder.Services.AddScoped<IAccountService, AccountService>();
 
 
 builder.Services.AddControllersWithViews();
@@ -50,6 +72,7 @@ var app = builder.Build();
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -62,4 +85,5 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
+await DbSeeder.SeedAsync(app.Services);
 app.Run();

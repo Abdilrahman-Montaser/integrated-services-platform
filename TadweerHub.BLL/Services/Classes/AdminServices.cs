@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TadweerHub.BLL.Services.Interfaces;
+﻿using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Enums;
 using TadweerHub.DAL.Repositories.Interfaces;
@@ -12,21 +9,42 @@ namespace TadweerHub.BLL.Services.Classes
     {
         private readonly IOrderRepository _orderRepository;
         private readonly IRegistrationRequestRepository _registrationRequestRepository;
-        public AdminServices(IOrderRepository orderRepo
-            , IRegistrationRequestRepository registrationRequest)
+        private readonly IUserRepository _userRepository;
+        private readonly IFactoryRepository _factoryRepository;
+        private readonly IWorkshopRepository _workshopRepository;
+        private readonly IDriverRepository _driverRepository;
+        public AdminServices(
+            IOrderRepository orderRepo,
+            IRegistrationRequestRepository registrationRequestRepo,
+            IUserRepository userRepository,
+            IFactoryRepository factoryRepo,
+            IWorkshopRepository workshopRepo,
+            IDriverRepository driverRepo
+            )
         {
             _orderRepository = orderRepo;
-            _registrationRequestRepository = registrationRequest;
+            _registrationRequestRepository = registrationRequestRepo;
+            _userRepository = userRepository;
+            _factoryRepository = factoryRepo;
+            _workshopRepository = workshopRepo;
+            _driverRepository = driverRepo;
         }
         public void ApproveAccount(int requestId)
         {
             var request = _registrationRequestRepository.GetById(requestId);
-            if(request == null)
-            {
-                return;
-            }
-            request.Status =RegistrationStatus.Approved;
+            if (request == null) return;
+
+            request.Status = RegistrationStatus.Approved;
+            request.ReviewedAt = DateTime.UtcNow;
             _registrationRequestRepository.Update(request);
+
+            var user = _userRepository.GetById(request.UserId);
+            if (user != null)
+            {
+                user.Status = UserStatus.Active;
+                _userRepository.Update(user);
+            }
+
             _registrationRequestRepository.Save();
         }
 
@@ -37,20 +55,38 @@ namespace TadweerHub.BLL.Services.Classes
 
         public List<RegistrationRequest> GetPendingAccounts()
         {
-            return _registrationRequestRepository.GetAll()
-                .Where(r => r.Status== 0)
+            return _registrationRequestRepository.GetPending()
                 .ToList();
+        }
+
+        public string GetUserGovernorate(User user)
+        {
+            if (user.Role == UserRole.Factory)
+                return _factoryRepository.GetByUserId(user.Id)?.Governorate ?? "_";
+            else if (user.Role == UserRole.Workshop)
+                return _workshopRepository.GetByUserId(user.Id)?.Governorate ?? "_";
+            else if (user.Role == UserRole.Driver)
+                return _driverRepository.GetByUserId(user.Id)?.Governorate ?? "_";
+            else
+                return "_";
         }
 
         public void RejectAccount(int requestId)
         {
             var request = _registrationRequestRepository.GetById(requestId);
-            if (request == null)
-            {
-                return;
-            }
+            if (request == null) return;
+
             request.Status = RegistrationStatus.Rejected;
+            request.ReviewedAt = DateTime.UtcNow;
             _registrationRequestRepository.Update(request);
+
+            var user = _userRepository.GetById(request.UserId);
+            if (user != null)
+            {
+                user.Status = UserStatus.Rejected;
+                _userRepository.Update(user);
+            }
+
             _registrationRequestRepository.Save();
         }
     }

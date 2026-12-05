@@ -1,12 +1,27 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using TadweerHub.BLL.Services.Interfaces;
+using TadweerHub.DAL.Entities;
 using TadweerHub.PL.Mock;
-using TadweerHub.PL.ViewModels.Orders;
-using TadweerHub.PL.ViewModels.Wallets;
 
 namespace TadweerHub.PL.Controllers;
 
 public class LotsController : Controller
 {
+    private readonly IOrderService _orderService;
+    private readonly IWalletService _walletService;
+    private readonly UserManager<User> _userManager;
+
+    public LotsController(IOrderService orderService, IWalletService walletService, UserManager<User> userManager)
+    {
+        _orderService = orderService;
+        _walletService = walletService;
+        _userManager = userManager;
+    }
+
+    private int CurrentUserId => int.Parse(_userManager.GetUserId(User)!);
+
     [HttpGet]
     public IActionResult Index(string? material, string? governorate, decimal? maxPrice, string? q)
     {
@@ -44,61 +59,32 @@ public class LotsController : Controller
 
         if (lot == null) return NotFound();
 
-        ViewBag.WalletAvailable = MockData.Wallet.Available;
+        // الرصيد الحقيقي من محفظة الورشة
+        ViewBag.WalletAvailable = User.IsInRole("Workshop")
+            ? _walletService.GetWallet(CurrentUserId).AvailableBalance
+            : 0m;
+
         return View(lot);
     }
 
     [HttpPost]
+    [Authorize(Roles = "Workshop")]
     [ValidateAntiForgeryToken]
     public IActionResult Buy(string code, string deliveryAddress)
     {
-        var lot = MockData.Lots.FirstOrDefault(l => l.Code == code);
-        if (lot == null) return NotFound();
-
-        const decimal deliveryFee = 350m; // تقدير مسافة افتراضي 50 كم (100 + 5*50)
-        var total = lot.Price + deliveryFee;
-
-        if (MockData.Wallet.Available < total)
+        try
         {
-            TempData["Error"] = "رصيدك المتاح غير كافٍ لإتمام حجز الضمان. اشحن محفظتك أولاً.";
+            _orderService.PlaceOrder(CurrentUserId, code, deliveryAddress);
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
             return RedirectToAction(nameof(Details), new { id = code });
         }
 
-        // حجز المبلغ في الضمان وتحديث حالة اللوط
-        MockData.Wallet.Available -= total;
-        MockData.Wallet.Held += total;
-        lot.Status = "reserved";
-
-        var orderNo = $"ORD-{Random.Shared.Next(1050, 1999)}";
-        MockData.WalletTransactions.Insert(0, new WalletTransactionVM
-        {
-            Date = DateTime.Now,
-            Description = $"حجز ضمان لطلب شراء ({lot.Code})",
-            OrderNo = orderNo,
-            Amount = -total,
-            Status = "funded"
-        });
-
-        MockData.Orders.Insert(0, new OrderRowVM
-        {
-            Id = MockData.Orders.Count + 1,
-            OrderNo = orderNo,
-            LotCode = lot.Code,
-            LotName = lot.Name,
-            ColorHex = lot.ColorHex,
-            WeightKg = lot.WeightKg,
-            LotPrice = lot.Price,
-            DistanceKm = 50,
-            DeliveryFee = deliveryFee,
-            PlatformCommission = Math.Round(lot.Price * 0.02m, 2),
-            Total = total,
-            Status = "funded",
-            Step = 1,
-            CreatedAt = DateTime.Now,
-            Factory = lot.Factory,
-            Workshop = "ورشة النور",
-            DeliveryCode = Random.Shared.Next(100000, 999999).ToString()
-        });
+        // مؤقتاً لحد ما السوق نفسه يقرا من الداتابيز
+        var mockLot = MockData.Lots.FirstOrDefault(l => l.Code == code);
+        if (mockLot != null) mockLot.Status = "reserved";
 
         return RedirectToAction("Index", "Orders");
     }

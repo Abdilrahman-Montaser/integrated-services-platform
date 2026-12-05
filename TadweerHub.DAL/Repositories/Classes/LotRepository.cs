@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TadweerHub.DAL.Contexts;
+﻿using TadweerHub.DAL.Contexts;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Repositories.Interfaces;
 
@@ -11,6 +8,11 @@ namespace TadweerHub.DAL.Repositories.Classes
     {
         public LotRepository(TadweerHubDbContext context) : base(context)
         {
+        }
+
+        public Lot? GetByCode(string lotCode)
+        {
+            return context.Lots.FirstOrDefault(l => l.LotCode == lotCode);
         }
     }
 }

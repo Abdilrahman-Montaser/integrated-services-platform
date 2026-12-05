@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using TadweerHub.BLL.Interfaces;
+using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Enums;
 using TadweerHub.DAL.Repositories.Interfaces;
 
-namespace TadweerHub.BLL.Services
+namespace TadweerHub.BLL.Services.Classes
 {
     public class WalletService : IWalletService
     {

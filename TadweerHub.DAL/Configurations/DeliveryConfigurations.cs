@@ -42,7 +42,7 @@ namespace TadweerHub.DAL.Configurations
                    .WithMany(dr => dr.Deliveries)
                    .HasForeignKey(d => d.DriverId)
                    .OnDelete(DeleteBehavior.Restrict);
-
+            builder.Property(d => d.RowVersion).IsRowVersion();
 
 
 

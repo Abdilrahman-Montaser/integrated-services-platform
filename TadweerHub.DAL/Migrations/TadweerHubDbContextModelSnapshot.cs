@@ -184,6 +184,12 @@ namespace TadweerHub.DAL.Migrations
                     b.Property<DateTime?>("HandoverConfirmedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("datetime2");
 

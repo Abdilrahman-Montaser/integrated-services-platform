@@ -66,26 +66,4 @@ public class LotsController : Controller
 
         return View(lot);
     }
-
-    [HttpPost]
-    [Authorize(Roles = "Workshop")]
-    [ValidateAntiForgeryToken]
-    public IActionResult Buy(string code, string deliveryAddress)
-    {
-        try
-        {
-            _orderService.PlaceOrder(CurrentUserId, code, deliveryAddress);
-        }
-        catch (InvalidOperationException ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction(nameof(Details), new { id = code });
-        }
-
-        // مؤقتاً لحد ما السوق نفسه يقرا من الداتابيز
-        var mockLot = MockData.Lots.FirstOrDefault(l => l.Code == code);
-        if (mockLot != null) mockLot.Status = "reserved";
-
-        return RedirectToAction("Index", "Orders");
-    }
 }

@@ -9,6 +9,7 @@ namespace TadweerHub.BLL.Services.Interfaces
     {
         List<Order> GetDashboardOrders();
         List<RegistrationRequest>GetPendingAccounts();
+        string GetUserGovernorate(User user);
         void ApproveAccount(int requestId);
         void RejectAccount(int requestId);
     }

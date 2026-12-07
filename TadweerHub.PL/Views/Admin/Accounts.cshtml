@@ -1,6 +1,4 @@
-﻿@using System.Globalization
-@using TadweerHub.PL.ViewModels.Admin
-@model List<PendingAccountVM>
+﻿@model List<PendingAccountVM>
 @{
     ViewData["Title"] = "الحسابات المعلّقة";
 
@@ -52,6 +50,14 @@
         <a href="#">سائقون<span class="mono">@drivers</span></a>
     </div>
 
+    @if (TempData["Success"] != null)
+    {
+        <div class="note mb-4">
+            <i class="bi bi-check-circle-fill"></i>
+            <div>@TempData["Success"]</div>
+        </div>
+    }
+
     <div class="tw-card">
         <table class="tw-table">
             <thead>
@@ -80,7 +86,9 @@
                             <div class="d-flex gap-2 align-items-center">
                                 @foreach (var d in a.Documents)
                                 {
-                                    <span class="doc-thumb" title="@d">@d.Split(' ')[0]</span>
+                                    <a class="doc-thumb text-decoration-none" href="@d.FileUrl" target="_blank" title="معاينة @d.DocType" >
+                                        <i class="bi bi-file-earmark-text"></i> @d.DocType
+                                    </a>
                                 }
                                 @if (!string.IsNullOrEmpty(a.MissingDocument))
                                 {
@@ -92,11 +100,17 @@
                         </td>
                         <td class="num fs-13">@a.SubmittedAt.ToString("dd/MM · HH:mm", inv)</td>
                         <td>
-                            @* الأزرار شكل بس دلوقتي. بعدين تبقى فورم POST بتبعت a.Id *@
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-tw-primary btn-sm"><i class="bi bi-check-lg"></i> قبول</button>
-                                <button type="button" class="btn btn-tw-danger btn-sm"><i class="bi bi-x-lg"></i> رفض</button>
-                                <button type="button" class="btn btn-tw-ghost btn-icon btn-sm" title="معاينة المستندات"><i class="bi bi-eye"></i></button>
+                                <form asp-controller="Admin" asp-action="Approve" asp-route-id="@a.Id" method="post">
+                                    <button type="submit" class="btn btn-tw-primary btn-sm">
+                                        <i class="bi bi-check-lg"></i> قبول
+                                    </button>
+                                </form>
+                                <form asp-controller="Admin" asp-action="Reject" asp-route-id="@a.Id" method="post">
+                                    <button type="submit" class="btn btn-tw-danger btn-sm">
+                                        <i class="bi bi-x-lg"></i> رفض
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>

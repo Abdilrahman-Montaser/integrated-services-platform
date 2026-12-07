@@ -4,5 +4,6 @@ namespace TadweerHub.DAL.Repositories.Interfaces
 {
     public interface IWalletRepository : IGenericRepository<Wallet>
     {
+        Wallet? GetByUserId(int userId);
     }
 }

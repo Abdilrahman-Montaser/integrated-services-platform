@@ -1,12 +1,27 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using TadweerHub.BLL.Services.Interfaces;
+using TadweerHub.DAL.Entities;
 using TadweerHub.PL.Mock;
-using TadweerHub.PL.ViewModels.Orders;
-using TadweerHub.PL.ViewModels.Wallets;
 
 namespace TadweerHub.PL.Controllers;
 
 public class LotsController : Controller
 {
+    private readonly IOrderService _orderService;
+    private readonly IWalletService _walletService;
+    private readonly UserManager<User> _userManager;
+
+    public LotsController(IOrderService orderService, IWalletService walletService, UserManager<User> userManager)
+    {
+        _orderService = orderService;
+        _walletService = walletService;
+        _userManager = userManager;
+    }
+
+    private int CurrentUserId => int.Parse(_userManager.GetUserId(User)!);
+
     [HttpGet]
     public IActionResult Index(string? material, string? governorate, decimal? maxPrice, string? q)
     {
@@ -44,7 +59,11 @@ public class LotsController : Controller
 
         if (lot == null) return NotFound();
 
-        ViewBag.WalletAvailable = MockData.Wallet.Available;
+        // الرصيد الحقيقي من محفظة الورشة
+        ViewBag.WalletAvailable = User.IsInRole("Workshop")
+            ? _walletService.GetWallet(CurrentUserId).AvailableBalance
+            : 0m;
+
         return View(lot);
     }
 }

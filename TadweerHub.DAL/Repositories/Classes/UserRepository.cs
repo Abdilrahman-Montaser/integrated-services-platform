@@ -13,32 +13,32 @@ namespace TadweerHub.DAL.Repositories.Classes
 
         public bool EmailExists(string email)
         {
-            throw new NotImplementedException();
+            return context.Users.Any(u => u.Email == email);
         }
 
         public User? GetByEmail(string email)
         {
-            throw new NotImplementedException();
+            return context.Users.FirstOrDefault(u => u.Email == email);
         }
 
         public User? GetByPhone(string phone)
         {
-            throw new NotImplementedException();
+            return context.Users.FirstOrDefault(u => u.PhoneNumber == phone);
         }
 
         public IReadOnlyList<User> GetByRole(UserRole role)
         {
-            throw new NotImplementedException();
+            return context.Users.Where(u => u.Role == role).ToList();
         }
 
         public IReadOnlyList<User> GetByStatus(UserStatus status)
         {
-            throw new NotImplementedException();
+            return context.Users.Where(u => u.Status == status).ToList();
         }
 
         public bool PhoneExists(string phone)
         {
-            throw new NotImplementedException();
+            return context.Users.Any(u => u.PhoneNumber == phone);
         }
     }
 }

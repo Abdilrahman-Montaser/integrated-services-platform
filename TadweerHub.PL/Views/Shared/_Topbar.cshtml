@@ -1,6 +1,9 @@
-﻿@using TadweerHub.PL.Mock
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<User> UserManager
 @{
-    var user = MockSession.User(MockSession.Role(Context));
+    var currentUser = await UserManager.GetUserAsync(User);
+    var fullName = currentUser?.FullName ?? "م";
+    var initials = fullName.Length >= 2 ? fullName[..2] : "م";
 }
 <div class="topbar">
     <div class="input-group" style="max-width:380px">
@@ -12,6 +15,6 @@
             <i class="bi bi-bell"></i>
             <span class="position-absolute rounded-circle" style="width:8px;height:8px;background:var(--terra);top:7px;left:8px"></span>
         </button>
-        <span class="avatar">@user.Initials</span>
+        <span class="avatar">@initials</span>
     </div>
 </div>

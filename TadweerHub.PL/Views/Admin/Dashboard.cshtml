@@ -4,7 +4,6 @@
 
     var inv = CultureInfo.InvariantCulture;
 
-    // أرقام بتتحسب من قايمة الطلبات (هتفضل شغالة لما الداتا تيجي من الداتابيز)
     var ordersCount = Model.Count;
     var volume = Model.Sum(o => o.Total);
     var held = Model.Where(o => o.Status is "funded" or "transit" or "disputed").Sum(o => o.Total);
@@ -29,7 +28,6 @@
     </div>
 
     <div class="row g-4 mb-4">
-        @* المستخدمين واللوطات أرقام ثابتة مؤقتاً (مش في قايمة الطلبات) *@
         <div class="col-3">
             <div class="tw-card stat">
                 <div class="lbl"><i class="bi bi-people"></i> المستخدمين</div>

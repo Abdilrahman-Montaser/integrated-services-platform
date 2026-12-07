@@ -1,12 +1,11 @@
-﻿@using TadweerHub.PL.Mock
-@{
-    var role = MockSession.Role(Context);
+﻿@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
     // صفحات الزوّار (الرئيسية والحساب) دايماً بالـ Navbar العادي.
     // باقي الصفحات: لو فيه مستخدم داخل بيتعرض الـ Sidebar، ولو زائر الـ Navbar.
     var publicPage = controller is "Home" or "Account";
-    var useShell = role != "guest" && !publicPage;
+    var useShell = isAuthenticated && !publicPage;
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">

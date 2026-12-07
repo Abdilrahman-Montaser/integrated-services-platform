@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TadweerHub.BLL.Services.Interfaces;
 
 using TadweerHub.PL.ViewModels.Admin;
@@ -6,6 +7,7 @@ using TadweerHub.PL.ViewModels.Orders;
 
 namespace TadweerHub.PL.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class AdminController : Controller
     {
 
@@ -17,7 +19,7 @@ namespace TadweerHub.PL.Controllers
 
         public IActionResult Dashboard()
         {
-            var orders =  _adminServices.GetDashboardOrders();
+            var orders = _adminServices.GetDashboardOrders();
             var OrderRows = orders.Select(o => new OrderRowVM
             {
                 Id = o.OrderId,
@@ -28,9 +30,9 @@ namespace TadweerHub.PL.Controllers
                 DeliveryFee = o.DeliveryFee,
                 DistanceKm = o.DistanceKm,
                 Total = o.TotalAmount,
-                Status=o.Status.ToString().ToLower(),
+                Status = o.Status.ToString().ToLower(),
                 CreatedAt = o.CreatedAt,
-                Workshop=o.Workshop?.ToString()??string.Empty
+                Workshop = o.Workshop?.ToString() ?? string.Empty
             }).ToList();
             return View(OrderRows);
         }
@@ -38,26 +40,42 @@ namespace TadweerHub.PL.Controllers
         public IActionResult Accounts()
 
         {
-            var PendingRequest =  _adminServices.GetPendingAccounts();
-            var account = PendingRequest.Select(r => new PendingAccountVM
+            var PendingRequest = _adminServices.GetPendingAccounts();
+            var accounts = new List<PendingAccountVM>();
+
+            foreach (var r in PendingRequest)
             {
-                Id = r.RequestId,
-                Name = r.User?.FullName ?? string.Empty,
-                Role = r.User?.Role.ToString().ToLower() ?? "",
-                Governorate = "",
-                Documents = r.Documents?.Select(d => d.DocType ?? " ").ToList() ?? new List<string>(),
-                MissingDocument = null,
+                var docs = new List<DocumentItemVM>();
+                if (r.Documents != null)
+                {
+                    foreach (var d in r.Documents)
+                    {
+                        docs.Add(new DocumentItemVM
+                        {
+                            DocType = d.DocType ?? "مستند",
+                            FileUrl = d.FileUrl ?? "#"
+                        });
+                    }
+                }
 
-                SubmittedAt = r.SubmittedAt,
-
-            }).ToList();
-            return View(account);
+                accounts.Add(new PendingAccountVM
+                {
+                    Id = r.RequestId,
+                    Name = r.User?.FullName ?? "",
+                    Role = r.User?.Role.ToString().ToLower() ?? "",
+                    Governorate = r.User != null ? _adminServices.GetUserGovernorate(r.User) : "_",
+                    Documents = docs,
+                    SubmittedAt = r.SubmittedAt
+                });
+            }
+            return View(accounts);
         }
 
         [HttpPost]
         public IActionResult Approve(int id)
         {
             _adminServices.ApproveAccount(id);
+            TempData["Success"] = "تم قبول وتفعيل الحساب بنجاح.";
             return RedirectToAction(nameof(Accounts));
         }
 
@@ -65,6 +83,7 @@ namespace TadweerHub.PL.Controllers
         public IActionResult Reject(int id)
         {
             _adminServices.RejectAccount(id);
+            TempData["Success"] = "تم رفض طلب الحساب.";
             return RedirectToAction(nameof(Accounts));
         }
         //#region MyRegion

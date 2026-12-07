@@ -11,7 +11,9 @@ namespace TadweerHub.DAL.Configurations
         {
             builder.ToTable("Users");
 
-            builder.HasKey(u => u.UserId);
+            //builder.HasKey(u => u.UserId);
+            builder.Property(u => u.Id)
+                .HasColumnName("UserId");
 
             builder.Property(u => u.Role)
                 .HasConversion<string>()
@@ -22,10 +24,11 @@ namespace TadweerHub.DAL.Configurations
                 .IsRequired()
                 .HasMaxLength(150);
 
-            builder.Property(u => u.Phone)
+            builder.Property(u => u.PhoneNumber)
+                .HasColumnName("Phone")
                 .IsRequired()
                 .HasMaxLength(20);
-            builder.HasIndex(u => u.Phone)
+            builder.HasIndex(u => u.PhoneNumber)
                 .IsUnique();
 
             builder.Property(u => u.Email)
@@ -33,10 +36,6 @@ namespace TadweerHub.DAL.Configurations
                 .HasMaxLength(150);
             builder.HasIndex(u => u.Email)
                 .IsUnique();
-
-            builder.Property(u => u.PasswordHash)
-                .IsRequired()
-                .HasMaxLength(500);
 
             builder.Property(u => u.Status)
                 .HasConversion<string>()

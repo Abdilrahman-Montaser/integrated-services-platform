@@ -38,16 +38,19 @@
 
         @* العمود الجانبي: الختم + التنبيه + تذكرة الميزان (على الشمال) *@
         <div class="col-4 order-2">
-            <div class="stamp mb-3">
-                <div class="cap">كود التسليم · DELIVERY CODE</div>
-                <div class="code">@code</div>
-                <div class="fw-semibold">أعطِ هذا الكود للسائق عند الاستلام</div>
-            </div>
+            @if (Model.DeliveryCode != "" && Model.Status is "funded" or "transit")
+            {
+                <div class="stamp mb-3">
+                    <div class="cap">كود التسليم · DELIVERY CODE</div>
+                    <div class="code">@code</div>
+                    <div class="fw-semibold">أعطِ هذا الكود للسائق عند الاستلام</div>
+                </div>
 
-            <div class="note mb-3" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
-                <i class="bi bi-exclamation-diamond-fill" style="color:var(--red)"></i>
-                <div>لا تشارك الكود قبل فحص اللوط ومطابقة الوزن. إدخال السائق للكود يحرّر المبلغ للمصنع فورًا.</div>
-            </div>
+                <div class="note mb-3" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
+                    <i class="bi bi-exclamation-diamond-fill" style="color:var(--red)"></i>
+                    <div>لا تشارك الكود قبل فحص اللوط ومطابقة الوزن. إدخال السائق للكود يحرّر المبلغ للمصنع فورًا.</div>
+                </div>
+            }
 
             @if (Model.WeighedKg != null)
             {
@@ -94,12 +97,10 @@
                                 }
                                 else if (cls == "current")
                                 {
-
                                     <i class="bi @icons[i]"></i>
                                 }
                                 else
                                 {
-
                                     @(i + 1)
                                 }
                             </div>
@@ -134,7 +135,6 @@
 
                 <div class="eyebrow mb-2">PAYMENT · الدفع</div>
                 <div class="r-row"><span class="k">سعر اللوط</span><span class="dots"></span><span class="v mono">@Model.LotPrice.ToString("N2", inv)</span></div>
-                <div class="r-row"><span class="k">رسوم المنصة ٢٪</span><span class="dots"></span><span class="v mono">@Model.PlatformCommission.ToString("N2", inv)</span></div>
                 <div class="r-row"><span class="k">التوصيل</span><span class="dots"></span><span class="v mono">@Model.DeliveryFee.ToString("N2", inv)</span></div>
 
                 <div class="rule-dbl"></div>

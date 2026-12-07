@@ -1,9 +1,18 @@
-﻿@using TadweerHub.PL.Mock
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<User> UserManager
 @* Navbar الزوّار (صفحات الرئيسية والحساب، وأي صفحة والمستخدم زائر) *@
 @{
-    var role = MockSession.Role(Context);
-    var user = MockSession.User(role);
-    var home = MockSession.HomeRoute(role);
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var currentUser = isAuth ? await UserManager.GetUserAsync(User) : null;
+    var fullName = currentUser?.FullName ?? "";
+    var initials = fullName.Length >= 2 ? fullName[..2] : "م";
+    
+    var (homeController, homeAction) =
+            User.IsInRole("Workshop") ? ("Lots", "Index") :
+            User.IsInRole("Factory") ? ("Factory", "Dashboard") :
+            User.IsInRole("Driver") ? ("Driver", "Index") :
+            User.IsInRole("Admin") ? ("Admin", "Dashboard") :
+                                    ("Home", "Index");
 }
 <nav class="tw-nav">
     <div class="container-tw w-100 d-flex align-items-center gap-5">
@@ -18,18 +27,20 @@
         </div>
 
         <div class="d-flex align-items-center gap-3 ms-auto">
-            @if (role == "guest")
+            @if (!isAuth)
             {
                 <a asp-controller="Account" asp-action="Login" class="btn btn-tw-ghost">تسجيل الدخول</a>
                 <a asp-controller="Account" asp-action="Register" class="btn btn-tw-primary">إنشاء حساب</a>
             }
             else
             {
-                <span class="avatar">@user.Initials</span>
-                <a asp-controller="@home.Controller" asp-action="@home.Action" class="btn btn-tw-primary btn-sm">
+                <span class="avatar">@initials</span>
+                <a asp-controller="@homeController" asp-action="@homeAction" class="btn btn-tw-primary btn-sm">
                     <i class="bi bi-speedometer2"></i> الذهاب للوحتي
                 </a>
-                <a href="/Dev/Role/guest" class="btn btn-tw-ghost btn-sm">خروج</a>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="btn btn-tw-ghost btn-sm">خروج</button>
+                </form>
             }
         </div>
     </div>

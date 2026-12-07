@@ -113,7 +113,7 @@
                     <div class="row g-3 mb-4" id="docsRow">
                         <div class="col-md-6">
                             <label class="upload w-100">
-                                <input type="file" name="Doc1" class="d-none" onchange="this.parentElement.classList.add('done')" />
+                                <input type="file" asp-for="Doc1" class="d-none" onchange="this.parentElement.classList.add('done')" />
                                 <i class="bi bi-file-earmark-arrow-up"></i>
                                 <b id="doc1Title">بطاقة الرقم القومي</b>
                                 <span class="fs-12">PDF أو صورة واضحة (حد أقصى 5MB)</span>
@@ -121,7 +121,7 @@
                         </div>
                         <div class="col-md-6 d-none" id="doc2Col">
                             <label class="upload w-100">
-                                <input type="file" name="Doc2" class="d-none" onchange="this.parentElement.classList.add('done')" />
+                                <input type="file" asp-for="Doc2" class="d-none" onchange="this.parentElement.classList.add('done')" />
                                 <i class="bi bi-file-earmark-check"></i>
                                 <b id="doc2Title">البطاقة الضريبية</b>
                                 <span class="fs-12">مطلوبة لتفعيل حساب المصنع / السائق</span>

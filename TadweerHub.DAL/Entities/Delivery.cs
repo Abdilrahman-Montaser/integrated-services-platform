@@ -18,5 +18,6 @@ namespace TadweerHub.DAL.Entities
         public DateTime? HandoverConfirmedAt { get; set; }
         public DateTime? StartedAt { get; set; }
         public DateTime? ConfirmedAt { get; set; }
+        public byte[] RowVersion { get; set; } = null!;
     }
 }

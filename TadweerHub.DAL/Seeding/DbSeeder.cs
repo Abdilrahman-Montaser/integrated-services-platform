@@ -54,6 +54,41 @@ namespace TadweerHub.DAL.Seeding
                 );
                 await context.SaveChangesAsync();
             }
+            // حساب سائق تجريبي (للتطوير فقط)
+            var driverEmail = "driver@gmail.com";
+            var driverUser = await userManager.FindByEmailAsync(driverEmail);
+            if (driverUser == null)
+            {
+                driverUser = new User
+                {
+                    UserName = driverEmail,
+                    Email = driverEmail,
+                    EmailConfirmed = true,
+                    PhoneNumber = "01000000001",
+                    FullName = "محمود السيد",
+                    Role = Enums.UserRole.Driver,
+                    Status = Enums.UserStatus.Active,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                var driverResult = await userManager.CreateAsync(driverUser, "Driver@123");
+                if (driverResult.Succeeded)
+                    await userManager.AddToRoleAsync(driverUser, "Driver");
+            }
+
+            // صف السائق في جدول Drivers (مفتاحه UserId)
+            if (driverUser != null && !context.Drivers.Any(d => d.UserId == driverUser.Id))
+            {
+                context.Drivers.Add(new Driver
+                {
+                    UserId = driverUser.Id,
+                    VehicleType = "سيارة ربع نقل",
+                    PlateNumber = "أ ب ج 4821",
+                    Governorate = "القاهرة",
+                    IsAvailable = true
+                });
+                await context.SaveChangesAsync();
+            }
         }
     }
 }

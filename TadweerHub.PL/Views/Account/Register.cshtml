@@ -1,8 +1,8 @@
 ﻿@using TadweerHub.PL.ViewModels.Account
+@using TadweerHub.PL.Constants
 @model RegisterVM
 @{
     ViewData["Title"] = "إنشاء حساب جديد";
-    var governorates = new[] { "القاهرة", "الجيزة", "الإسكندرية", "الغربية", "الشرقية", "القليوبية", "الدقهلية", "بورسعيد" };
 }
 
 <div class="container-tw py-5">
@@ -76,7 +76,7 @@
                         <div class="col-md-4">
                             <label asp-for="Governorate" class="form-label">المحافظة</label>
                             <select asp-for="Governorate" class="form-select">
-                                @foreach (var g in governorates)
+                                @foreach (var g in EgyptianGovernorates.All)
                                 {
                                     <option value="@g">@g</option>
                                 }

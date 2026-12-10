@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Entities;
+using TadweerHub.PL.Constants;
 using TadweerHub.PL.ViewModels.Lots;
 
 namespace TadweerHub.PL.Controllers
@@ -37,7 +38,7 @@ namespace TadweerHub.PL.Controllers
                 .ToList();
 
             ViewBag.Materials = (await _lotService.GetAllMaterialNamesAsync()).ToList();
-            ViewBag.Governorates = (await _lotService.GetActiveGovernoratesAsync()).ToList();
+            ViewBag.Governorates = EgyptianGovernorates.All.ToList();
             ViewBag.SelectedMaterial = material;
             ViewBag.SelectedGov = governorate;
             ViewBag.MaxPrice = maxPrice;

@@ -1,7 +1,7 @@
-﻿@model TadweerHub.PL.ViewModels.Factory.CreateLotVM
+﻿@using TadweerHub.PL.Constants
+@model TadweerHub.PL.ViewModels.Factory.CreateLotVM
 @{
     ViewData["Title"] = "إضافة لوط جديد";
-    var governorates = new[] { "القاهرة", "الجيزة", "الإسكندرية", "الغربية", "الشرقية", "القليوبية", "الدقهلية", "بورسعيد", "المحلة الكبرى", "العاشر من رمضان", "شبرا الخيمة" };
 }
 
 <section class="container-tw" style="padding-top:40px">
@@ -72,7 +72,7 @@
                 <div class="col-md-5">
                     <label asp-for="Governorate" class="form-label">محافظة الاستلام</label>
                     <select asp-for="Governorate" class="form-select">
-                        @foreach (var g in governorates)
+                        @foreach (var g in EgyptianGovernorates.All)
                         {
                             <option value="@g">@g</option>
                         }

@@ -67,22 +67,21 @@ namespace TadweerHub.BLL.Services.Classes
             _disputeRepo.Add(dispute);
             _disputeRepo.Save();
 
-            // إرسال إشعارات للمصنع والأدمن
+            // إرسال إشعارات للمصنع وحساب المنصة/الإدارة
             _notificationService.Send(
                 order.Lot.FactoryId,
                 "تم فتح نزاع على طلب",
                 $"فتحت الورشة نزاعاً على الطلب {order.OrderNo} بسبب: {dispute.Reason}",
                 "dispute");
 
-            var admin = _userRepo.GetByRole(UserRole.Admin).FirstOrDefault();
-            if (admin != null)
-            {
-                _notificationService.Send(
-                    admin.Id,
-                    "نزاع جديد يحتاج مراجعة",
-                    $"تم فتح نزاع على الطلب {order.OrderNo} ({order.Lot.Title}) بقيمة {order.TotalAmount:N0} ج.م.",
-                    "dispute");
-            }
+            var platformAdmin = _userRepo.GetById(_platformSettings.CommissionWalletUserId)
+                ?? throw new InvalidOperationException("حساب منصة الإدارة غير موجود.");
+
+            _notificationService.Send(
+                platformAdmin.Id,
+                "نزاع جديد يحتاج مراجعة",
+                $"تم فتح نزاع على الطلب {order.OrderNo} ({order.Lot.Title}) بقيمة {order.TotalAmount:N0} ج.م.",
+                "dispute");
 
             _disputeRepo.Save();
         }

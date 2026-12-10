@@ -21,27 +21,6 @@ namespace TadweerHub.DAL.Seeding
                     await roleManager.CreateAsync(new IdentityRole<int>(role));
             }
 
-            var platformEmail = "platform@tadweerhub.local";
-            var platformUser = await userManager.FindByEmailAsync(platformEmail);
-            if (platformUser == null)
-            {
-                platformUser = new User
-                {
-                    UserName = platformEmail,
-                    Email = platformEmail,
-                    EmailConfirmed = true,
-                    PhoneNumber = "01000000001",
-                    FullName = "محفظة منصة تدوير هب",
-                    Role = Enums.UserRole.Admin,
-                    Status = Enums.UserStatus.Active,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                var result = await userManager.CreateAsync(platformUser, "Platform@123");
-                if (result.Succeeded)
-                    await userManager.AddToRoleAsync(platformUser, "Admin");
-            }
-
             var adminEmail = "admin@gmail.com";
             var adminUser = await userManager.FindByEmailAsync(adminEmail);
             if (adminUser == null)
@@ -74,17 +53,6 @@ namespace TadweerHub.DAL.Seeding
                     new MaterialType { Name = "فسكوز", Co2PerTon = 3.1m, WaterLPerTon = 900m }
                 );
 
-                await context.SaveChangesAsync();
-            }
-
-            if (platformUser != null && !context.Wallets.Any(w => w.UserId == platformUser.Id))
-            {
-                context.Wallets.Add(new Wallet
-                {
-                    UserId = platformUser.Id,
-                    AvailableBalance = 0m,
-                    HeldBalance = 0m
-                });
                 await context.SaveChangesAsync();
             }
 

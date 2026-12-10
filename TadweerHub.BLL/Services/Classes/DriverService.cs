@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -15,8 +14,6 @@ namespace TadweerHub.BLL.Services.Classes
     public class DriverService : IDriverService
     {
         private const decimal WeightToleranceRate = 0.05m;
-        private const int MaxDeliveryCodeAttempts = 3;
-        private static readonly TimeSpan DeliveryCodeLifetime = TimeSpan.FromHours(48);
         private readonly IDriverRepository _driverRepository;
         private readonly IDeliveryRepository _deliveryRepository;
         private readonly IWalletRepository _walletRepository;
@@ -98,29 +95,9 @@ namespace TadweerHub.BLL.Services.Classes
                 throw new InvalidOperationException("التوصيلة مش في حالة تسمح بتأكيد التسليم.");
             if (_transactionRepository.HasEscrowSettled(order.OrderId))
                 throw new InvalidOperationException("تمت تسوية الضمان للطلب ده قبل كده.");
-            if (delivery.FailedAttempts >= MaxDeliveryCodeAttempts)
-                throw new InvalidOperationException("كود التسليم مقفول، اطلب من الورشة إصدار كود جديد.");
-            if (delivery.AssignedAt.Add(DeliveryCodeLifetime) < DateTime.UtcNow)
-                throw new InvalidOperationException("انتهت صلاحية كود التسليم، اطلب كوداً جديداً من الورشة.");
-
-            // الكود غلط: نسجّل المحاولة ونرفض
             if (!string.Equals(delivery.DeliveryCode, deliveryCode?.Trim(), StringComparison.Ordinal))
-            {
-                delivery.FailedAttempts++;
-                if (delivery.FailedAttempts >= MaxDeliveryCodeAttempts)
-                {
-                    delivery.DeliveryCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-                    delivery.FailedAttempts = 0;
-                    _notificationService.Send(
-                        order.WorkshopId,
-                        "تم إصدار كود تسليم جديد",
-                        $"تم إصدار كود تسليم جديد للطلب {order.OrderNo} بعد تجاوز عدد المحاولات المسموح.",
-                        "delivery");
-                }
-                _deliveryRepository.Save();
                 throw new InvalidOperationException(
-                    $"كود التسليم غير صحيح للطلب {order.OrderNo}. اطلب الكود الصحيح من الورشة.");
-            }
+                    $"كود التسليم غير صحيح للطلب {order.OrderNo}. تحقق من الكود وحاول مرة أخرى.");
 
             var lot = order.Lot;
 

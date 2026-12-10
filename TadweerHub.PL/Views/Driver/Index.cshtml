@@ -121,7 +121,7 @@
 
                 @if (o.Status == "transit")
                 {
-                    <form asp-action="ConfirmDelivery" method="post" class="row g-2 align-items-center">
+                    <form asp-action="ConfirmDelivery" method="post" enctype="multipart/form-data" class="row g-2 align-items-center">
                         <input type="hidden" name="orderId" value="@o.Id" />
                         <div class="col-md-4">
                             <input type="number" step="0.01" min="0.01" name="weighedKg"
@@ -130,6 +130,10 @@
                         <div class="col-md-4">
                             <input type="text" name="deliveryCode" class="form-control"
                                    placeholder="كود التسليم (٦ أرقام من الورشة)" maxlength="6" required dir="ltr" />
+                        </div>
+                        <div class="col-md-4">
+                            <input type="file" name="weighbridgeImage" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/*" />
+                            <div class="form-text">صورة التذكرة اختيارية، بحد أقصى 5 ميجابايت.</div>
                         </div>
                         <div class="col-md-4">
                             <button type="submit" class="btn btn-tw-primary w-100">
@@ -163,6 +167,7 @@
                         <th>من</th>
                         <th>إلى</th>
                         <th>أجر التوصيل</th>
+                        <th>تذكرة الميزان</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -174,6 +179,16 @@
                             <td class="fs-13">@o.Factory</td>
                             <td class="fs-13">@o.Workshop</td>
                             <td><span class="num fw-semibold" style="color:var(--green)">@o.DeliveryFee.ToString("N0", inv)</span> <span class="cur">ج.م</span></td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(o.WeighbridgeImageUrl))
+                                {
+                                    <a href="@o.WeighbridgeImageUrl" target="_blank" rel="noopener" class="btn btn-tw-soft btn-sm">عرض التذكرة</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted-tw fs-13">غير مرفوعة</span>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

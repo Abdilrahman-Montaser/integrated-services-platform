@@ -7,7 +7,9 @@
     decimal deliveryFee = 350m;
     decimal total = Model.Price + deliveryFee;
     bool canAfford = walletAvailable >= total;
-    var images = ViewBag.Images as List<string> ?? new();
+    var images = Model.Images.Any()
+        ? Model.Images
+        : (ViewBag.Images as List<string> ?? new());
     string? desc = ViewBag.Description as string;
 }
 
@@ -40,7 +42,18 @@
             <div class="tw-card overflow-hidden mb-4">
                 @if (images.Any())
                 {
-                    <img src="@images.First()" alt="@Model.Name" class="w-100 object-fit-cover" style="height:280px" />
+                    <img id="lotMainImage" src="@images.First()" alt="@Model.Name" class="w-100 object-fit-cover" style="height:320px" />
+                    @if (images.Count > 1)
+                    {
+                        <div class="d-flex flex-wrap gap-2 p-3" aria-label="صور اللوط">
+                            @foreach (var image in images)
+                            {
+                                <button type="button" class="border-0 p-0 bg-transparent" onclick="changeLotImage(this)" data-image-url="@image">
+                                    <img src="@image" alt="@Model.Name" class="rounded object-fit-cover" style="width:72px;height:60px" />
+                                </button>
+                            }
+                        </div>
+                    }
                 }
                 else
                 {

@@ -31,21 +31,33 @@ namespace TadweerHub.PL.Controllers
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
 
-        private static LotCardVM MapToLotCardVM(Lot l) => new()
+        private static LotCardVM MapToLotCardVM(Lot l)
         {
-            Code = l.LotCode,
-            Name = l.Title,
-            Material = l.MaterialType?.Name ?? "—",
-            Condition = l.Condition ?? "—",
-            ColorName = l.ColorName ?? "—",
-            ColorHex = l.ColorHex ?? "#C4962C",
-            IsLight = (l.ColorHex ?? "").ToUpperInvariant() is "#ECE6D8" or "#C6B186" or "#FFFFFF" or "#F6F1E7",
-            WeightKg = l.WeightKg,
-            RollsCount = l.RollsCount,
-            Price = l.TotalPrice,
-            Governorate = l.Governorate ?? "—",
-            Factory = l.Factory?.CompanyName ?? "—",
-            Status = l.Status.ToString().ToLowerInvariant()
-        };
+            var images = l.LotImages
+                .OrderByDescending(i => i.IsPrimary)
+                .ThenBy(i => i.SortOrder)
+                .Select(i => i.ImageUrl)
+                .Where(url => !string.IsNullOrWhiteSpace(url))
+                .ToList();
+
+            return new LotCardVM
+            {
+                Code = l.LotCode,
+                Name = l.Title,
+                Material = l.MaterialType?.Name ?? "—",
+                Condition = l.Condition ?? "—",
+                ColorName = l.ColorName ?? "—",
+                ColorHex = l.ColorHex ?? "#C4962C",
+                IsLight = (l.ColorHex ?? "").ToUpperInvariant() is "#ECE6D8" or "#C6B186" or "#FFFFFF" or "#F6F1E7",
+                WeightKg = l.WeightKg,
+                RollsCount = l.RollsCount,
+                Price = l.TotalPrice,
+                Governorate = l.Governorate ?? "—",
+                Factory = l.Factory?.CompanyName ?? "—",
+                Status = l.Status.ToString().ToLowerInvariant(),
+                ImageUrl = images.FirstOrDefault(),
+                Images = images
+            };
+        }
     }
 }

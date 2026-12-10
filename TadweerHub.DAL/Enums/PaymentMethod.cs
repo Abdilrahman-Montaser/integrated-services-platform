@@ -6,7 +6,9 @@
         BankTransfer,
         Cash,
         Payment,
-        Paymob
+        Paymob,
+        VodafoneCash,
+        InstaPay
     }
 }
 

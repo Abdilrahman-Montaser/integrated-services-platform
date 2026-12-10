@@ -49,6 +49,11 @@ namespace TadweerHub.BLL.Services.Classes
             return _transactionRepository.GetByWalletId(wallet.WalletId).ToList();
         }
 
+        public IReadOnlyList<WalletTransaction> GetPendingWithdrawals()
+        {
+            return _transactionRepository.GetPendingWithdrawals();
+        }
+
         public async Task<string> InitiatePaymobDepositAsync(int userId, decimal amount)
         {
             var user = _userRepository.GetById(userId);
@@ -151,13 +156,14 @@ namespace TadweerHub.BLL.Services.Classes
 
                 tx.Status = TransactionStatus.Completed;
                 tx.Wallet.AvailableBalance += tx.Amount;
-                _transactionRepository.Save();
 
                 _notificationService.Send(
                     tx.Wallet.UserId,
                     "تم شحن المحفظة بنجاح",
                     $"تمت إضافة {tx.Amount:N0} ج.م إلى رصيدك المتاح عبر Paymob (مرجع #{paymobTxId}).",
                     "wallet");
+
+                _transactionRepository.Save();
 
                 message = $"تم شحن {tx.Amount:N0} ج.م بنجاح في رصيدك المتاح!";
                 return true;
@@ -173,12 +179,16 @@ namespace TadweerHub.BLL.Services.Classes
             }
         }
 
-        public void Withdraw(int userId, decimal amount, string payoutDestination)
+        public void Withdraw(int userId, decimal amount, PaymentMethod method, string payoutDestination)
         {
             if (amount < MinWithdrawAmount)
                 throw new InvalidOperationException($"الحد الأدنى للسحب هو {MinWithdrawAmount:N0} ج.م.");
             if (string.IsNullOrWhiteSpace(payoutDestination) || payoutDestination.Trim().Length > 200)
                 throw new InvalidOperationException("اكتب وجهة دفع صحيحة بحد أقصى 200 حرف.");
+            if (method == PaymentMethod.Wallet)
+                throw new InvalidOperationException("لا يمكن استخدام المحفظة كطريقة سحب.");
+            if (method is not (PaymentMethod.BankTransfer or PaymentMethod.VodafoneCash or PaymentMethod.InstaPay))
+                throw new InvalidOperationException("طريقة السحب غير مدعومة.");
 
             amount = Math.Round(amount, 2);
             var wallet = GetWallet(userId);
@@ -194,7 +204,7 @@ namespace TadweerHub.BLL.Services.Classes
                 Type = TransactionType.Withdrawal,
                 Amount = -amount,
                 Status = TransactionStatus.Pending,
-                PaymentMethod = PaymentMethod.BankTransfer,
+                PaymentMethod = method,
                 Note = "طلب سحب إلى " + payoutDestination.Trim(),
                 CreatedAt = DateTime.UtcNow
             });
@@ -217,6 +227,9 @@ namespace TadweerHub.BLL.Services.Classes
 
         public void RejectWithdrawal(int transactionId, string? reason)
         {
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new InvalidOperationException("يجب إدخال سبب رفض طلب السحب.");
+
             var transaction = _transactionRepository.GetById(transactionId)
                 ?? throw new InvalidOperationException("طلب السحب غير موجود.");
             if (transaction.Type != TransactionType.Withdrawal || transaction.Status != TransactionStatus.Pending)
@@ -228,7 +241,7 @@ namespace TadweerHub.BLL.Services.Classes
             wallet.HeldBalance -= amount;
             wallet.AvailableBalance += amount;
             transaction.Status = TransactionStatus.Failed;
-            transaction.Note = $"{transaction.Note} - سبب الرفض: {reason?.Trim() ?? "بدون سبب"}";
+            transaction.Note = $"{transaction.Note} - سبب الرفض: {reason.Trim()}";
             _transactionRepository.Save();
         }
     }

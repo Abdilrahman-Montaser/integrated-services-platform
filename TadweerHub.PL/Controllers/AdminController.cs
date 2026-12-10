@@ -73,6 +73,7 @@ namespace TadweerHub.PL.Controllers
             ViewBag.FactoriesCount = _userRepo.GetByRole(UserRole.Factory).Count(u => u.Status == UserStatus.Active);
             ViewBag.WorkshopsCount = _userRepo.GetByRole(UserRole.Workshop).Count(u => u.Status == UserStatus.Active);
             ViewBag.DriversCount = _userRepo.GetByRole(UserRole.Driver).Count(u => u.Status == UserStatus.Active);
+            ViewBag.PendingWithdrawals = _walletService.GetPendingWithdrawals();
 
             return View(orderRows);
         }

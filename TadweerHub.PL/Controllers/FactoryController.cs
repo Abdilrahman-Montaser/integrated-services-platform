@@ -67,21 +67,33 @@ namespace TadweerHub.PL.Controllers
 
             ViewBag.FactoryName = factory.CompanyName ?? "المصنع";
 
-            var model = lots.Select(l => new LotCardVM
+            var model = lots.Select(l =>
             {
-                Code = l.LotCode,
-                Name = l.Title,
-                Material = l.MaterialType?.Name ?? "—",
-                Condition = l.Condition ?? "—",
-                ColorName = l.ColorName ?? "—",
-                ColorHex = l.ColorHex ?? "#2F5D3A",
-                IsLight = IsLightColor(l.ColorHex),
-                WeightKg = l.WeightKg,
-                RollsCount = l.RollsCount,
-                Price = l.TotalPrice,
-                Governorate = l.Governorate ?? factory.Governorate ?? "—",
-                Factory = factory.CompanyName ?? "—",
-                Status = MapLotStatus(l.Status)
+                var images = l.LotImages
+                    .OrderByDescending(i => i.IsPrimary)
+                    .ThenBy(i => i.SortOrder)
+                    .Select(i => i.ImageUrl)
+                    .Where(url => !string.IsNullOrWhiteSpace(url))
+                    .ToList();
+
+                return new LotCardVM
+                {
+                    Code = l.LotCode,
+                    Name = l.Title,
+                    Material = l.MaterialType?.Name ?? "—",
+                    Condition = l.Condition ?? "—",
+                    ColorName = l.ColorName ?? "—",
+                    ColorHex = l.ColorHex ?? "#2F5D3A",
+                    IsLight = IsLightColor(l.ColorHex),
+                    WeightKg = l.WeightKg,
+                    RollsCount = l.RollsCount,
+                    Price = l.TotalPrice,
+                    Governorate = l.Governorate ?? factory.Governorate ?? "—",
+                    Factory = factory.CompanyName ?? "—",
+                    Status = MapLotStatus(l.Status),
+                    ImageUrl = images.FirstOrDefault(),
+                    Images = images
+                };
             }).ToList();
 
             return View(model);

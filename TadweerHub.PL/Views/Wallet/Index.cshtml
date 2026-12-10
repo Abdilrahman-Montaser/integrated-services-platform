@@ -3,6 +3,7 @@
     ViewData["Title"] = "المحفظة";
     var inv = CultureInfo.InvariantCulture;
     var transactions = ViewBag.Transactions as List<WalletTransactionVM> ?? new();
+    var withdrawals = ViewBag.Withdrawals as List<WalletTransactionVM> ?? new();
     bool isWorkshop = User.IsInRole("Workshop");
     bool isAdmin = User.IsInRole("Admin");
 }
@@ -21,25 +22,32 @@
             </p>
         </div>
 
-        @if (isWorkshop)
-        {
-            <form asp-controller="Wallet" asp-action="Deposit" method="post" class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            @if (isWorkshop)
+            {
+                <form asp-controller="Wallet" asp-action="Deposit" method="post" class="d-flex gap-2">
                 <input type="number" name="amount" value="25000" min="10" step="1" class="form-control" required dir="ltr" />
                 <button type="submit" class="btn btn-tw-primary text-nowrap">
                     <i class="bi bi-credit-card"></i> شحن عبر Paymob
                 </button>
-            </form>
-        }
-        else
-        {
-            <form asp-controller="Wallet" asp-action="Withdraw" method="post" class="d-flex gap-2">
+                </form>
+            }
+            <form asp-controller="Wallet" asp-action="Withdraw" method="post" class="d-flex flex-wrap gap-2 align-items-start" id="withdrawForm">
                 <input type="number" name="amount" max="@Model.Available" min="100" step="1" placeholder="المبلغ المراد سحبه" class="form-control" required dir="ltr" />
-                <input type="text" name="payoutDestination" maxlength="200" placeholder="وجهة الدفع" class="form-control" required />
-                <button type="submit" class="btn btn-tw-primary text-nowrap" @(Model.Available <= 0 ? "disabled" : "")>
+                <select name="method" id="withdrawMethod" class="form-select" required aria-label="طريقة السحب">
+                    <option value="BankTransfer">تحويل بنكي</option>
+                    <option value="VodafoneCash">Vodafone Cash</option>
+                    <option value="InstaPay">InstaPay</option>
+                </select>
+                <div>
+                    <label for="payoutDestination" id="destinationLabel" class="visually-hidden">رقم الحساب البنكي / رقم المحفظة / رقم انستاباي</label>
+                    <input type="text" name="payoutDestination" id="payoutDestination" maxlength="200" placeholder="رقم الحساب البنكي / رقم المحفظة / رقم انستاباي" class="form-control" required />
+                </div>
+                <button type="submit" class="btn btn-tw-primary text-nowrap" @(Model.Available < 100 ? "disabled" : "")>
                     <i class="bi bi-box-arrow-up-right"></i> سحب الرصيد
                 </button>
             </form>
-        }
+        </div>
     </div>
 
     @if (TempData["Success"] != null)
@@ -95,6 +103,57 @@
             </div>
         </div>
     </div>
+
+    @if (isWorkshop)
+    {
+        <div class="tw-card mb-4">
+            <div class="tw-card-head">
+                <h3>طلبات السحب</h3>
+                <span class="fs-13 text-muted-tw"><span class="mono">@withdrawals.Count</span> طلبات مسجلة</span>
+            </div>
+            @if (!withdrawals.Any())
+            {
+                <div class="tw-card-pad text-muted-tw fs-14">لا توجد طلبات سحب حتى الآن.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="tw-table">
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>المبلغ</th>
+                                <th>طريقة السحب</th>
+                                <th>الوجهة</th>
+                                <th>الحالة</th>
+                                <th>سبب الرفض</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var withdrawal in withdrawals)
+                            {
+                                var methodName = withdrawal.Method switch
+                                {
+                                    "BankTransfer" => "تحويل بنكي",
+                                    "VodafoneCash" => "Vodafone Cash",
+                                    "InstaPay" => "InstaPay",
+                                    _ => withdrawal.Method
+                                };
+                                <tr>
+                                    <td class="num fs-13">@withdrawal.Date.ToString("dd/MM/yyyy HH:mm", inv)</td>
+                                    <td><span class="num fw-semibold">@Math.Abs(withdrawal.Amount).ToString("N2", inv)</span> <span class="cur">ج.م</span></td>
+                                    <td class="fs-13">@methodName</td>
+                                    <td class="fs-13">@withdrawal.Destination</td>
+                                    <td><partial name="_StatusPill" model="withdrawal.Status" /></td>
+                                    <td class="fs-13 text-danger">@(withdrawal.RejectionReason ?? "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    }
 
     <!-- جدول حركات المحفظة -->
     <div class="tw-card">

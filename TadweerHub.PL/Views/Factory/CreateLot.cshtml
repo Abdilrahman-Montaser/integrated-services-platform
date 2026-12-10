@@ -98,8 +98,9 @@
                 <i class="bi bi-camera"></i>
                 <b>ارفع صور الأثواب أو القصاقيص</b>
                 <span class="fs-12">PNG أو JPG بحد أقصى 5 ميجابايت</span>
-                <input asp-for="Images" type="file" class="d-none" accept="image/*" multiple />
+                <input asp-for="Images" id="lotImagesInput" type="file" class="d-none" accept="image/*" multiple />
             </label>
+            <div id="lotImagesPreview" class="d-flex flex-wrap gap-2 mt-3"></div>
         </div>
 
         <div class="tw-card tw-card-pad">
@@ -121,4 +122,22 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('lotImagesInput')?.addEventListener('change', function () {
+            const preview = document.getElementById('lotImagesPreview');
+            preview.innerHTML = '';
+
+            Array.from(this.files ?? []).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+
+                const image = document.createElement('img');
+                image.src = URL.createObjectURL(file);
+                image.alt = file.name;
+                image.className = 'rounded border object-fit-cover';
+                image.style.width = '84px';
+                image.style.height = '84px';
+                preview.appendChild(image);
+            });
+        });
+    </script>
 }

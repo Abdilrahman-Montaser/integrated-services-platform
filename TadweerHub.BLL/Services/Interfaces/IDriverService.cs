@@ -12,6 +12,6 @@ namespace TadweerHub.BLL.Services.Interfaces
         public IReadOnlyList<Delivery> GetAvailableDeliveries();
         public void AcceptDelivery(int driverUserId, int orderId);
 
-        public void ConfirmDelivery(int driverUserId, int orderId, string deliveryCode, decimal? weighedKg);
+        public void ConfirmDelivery(int driverUserId, int orderId, string deliveryCode, decimal? weighedKg, string? weighbridgeImageUrl = null);
     }
 }

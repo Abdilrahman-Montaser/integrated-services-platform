@@ -56,6 +56,7 @@ namespace TadweerHub.PL.Controllers
             vm.FromAddress = order.Lot.PickupAddress;
             vm.ToAddress = order.DeliveryAddress;
             vm.WeighedKg = delivery?.WeighedKg;
+            vm.WeighbridgeImageUrl = delivery?.WeighbridgeImageUrl;
             vm.DriverName = driver?.User?.FullName;
             vm.DriverPhone = driver?.User?.PhoneNumber ?? "—";
             vm.VehiclePlate = driver?.PlateNumber ?? "—";
@@ -133,6 +134,7 @@ namespace TadweerHub.PL.Controllers
             vm.Step = ToStep(o);
             vm.CreatedAt = o.CreatedAt.ToLocalTime();
             vm.DeliveryCode = o.Delivery?.DeliveryCode ?? "";
+            vm.WeighbridgeImageUrl = o.Delivery?.WeighbridgeImageUrl;
             return vm;
         }
         private static string ToStatusKey(OrderStatus status) => status switch

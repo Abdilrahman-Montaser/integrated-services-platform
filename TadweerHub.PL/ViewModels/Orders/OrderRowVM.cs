@@ -24,4 +24,5 @@ public class OrderRowVM
     public string Workshop { get; set; } = "";
     public string? DriverName { get; set; }
     public string DeliveryCode { get; set; } = "";   // 6 أرقام: الورشة تشوفه والسائق يدخله
+    public string? WeighbridgeImageUrl { get; set; }
 }

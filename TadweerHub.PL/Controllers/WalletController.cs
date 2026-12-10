@@ -32,7 +32,10 @@ public class WalletController : Controller
             Available = wallet.AvailableBalance,
             Held = wallet.HeldBalance
         };
-        ViewBag.Transactions = _walletService.GetTransactions(userId)
+        var walletTransactions = _walletService.GetTransactions(userId);
+        ViewBag.Transactions = walletTransactions.Select(ToVM).ToList();
+        ViewBag.Withdrawals = walletTransactions
+            .Where(t => t.Type == TransactionType.Withdrawal)
             .Select(ToVM)
             .ToList();
 
@@ -72,12 +75,12 @@ public class WalletController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Factory,Driver,Admin")]
-    public IActionResult Withdraw(decimal amount, string payoutDestination)
+    [Authorize(Roles = "Workshop,Factory,Driver,Admin")]
+    public IActionResult Withdraw(decimal amount, PaymentMethod method, string payoutDestination)
     {
         try
         {
-            _walletService.Withdraw(GetCurrentUserId(), amount, payoutDestination);
+            _walletService.Withdraw(GetCurrentUserId(), amount, method, payoutDestination);
             TempData["Success"] = $"تم تقديم طلب سحب {amount:N0} ج.م للمراجعة.";
         }
         catch (InvalidOperationException ex)
@@ -87,27 +90,42 @@ public class WalletController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private static WalletTransactionVM ToVM(WalletTransaction t) => new()
+    private static WalletTransactionVM ToVM(WalletTransaction t)
     {
-        Date = t.CreatedAt.ToLocalTime(),
-        Description = !string.IsNullOrWhiteSpace(t.Note)
-            ? t.Note
-            : t.Type switch
-            {
-                TransactionType.Deposit => "شحن رصيد",
-                TransactionType.Withdrawal => "سحب رصيد",
-                TransactionType.EscrowHold => "حجز ضمان لطلب شراء",
-                TransactionType.EscrowRelease => "إفراج الضمان",
-                TransactionType.Refund => "استرداد مبلغ",
-                _ => "حركة مالية"
-            },
-        OrderNo = t.Order?.OrderNo,
-        Amount = t.Amount,
-        Status = t.Status switch
+        var note = t.Note ?? "";
+        var rejectionMarker = " - سبب الرفض:";
+        var rejectionIndex = note.IndexOf(rejectionMarker, StringComparison.Ordinal);
+        var destinationText = rejectionIndex >= 0 ? note[..rejectionIndex] : note;
+
+        return new WalletTransactionVM
         {
-            TransactionStatus.Pending => "pending",
-            TransactionStatus.Failed => "rejected",
-            _ => "completed"
-        }
-    };
+            Date = t.CreatedAt.ToLocalTime(),
+            Description = !string.IsNullOrWhiteSpace(t.Note)
+                ? t.Note
+                : t.Type switch
+                {
+                    TransactionType.Deposit => "شحن رصيد",
+                    TransactionType.Withdrawal => "سحب رصيد",
+                    TransactionType.EscrowHold => "حجز ضمان لطلب شراء",
+                    TransactionType.EscrowRelease => "إفراج الضمان",
+                    TransactionType.Refund => "استرداد مبلغ",
+                    _ => "حركة مالية"
+                },
+            OrderNo = t.Order?.OrderNo,
+            Amount = t.Amount,
+            Status = t.Status switch
+            {
+                TransactionStatus.Pending => "pending",
+                TransactionStatus.Failed => "rejected",
+                _ => "completed"
+            },
+            Method = t.PaymentMethod.ToString(),
+            Destination = destinationText.StartsWith("طلب سحب إلى ", StringComparison.Ordinal)
+                ? destinationText["طلب سحب إلى ".Length..]
+                : "",
+            RejectionReason = rejectionIndex >= 0
+                ? note[(rejectionIndex + rejectionMarker.Length)..].Trim()
+                : null
+        };
+    }
 }

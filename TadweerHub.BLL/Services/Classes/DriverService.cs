@@ -78,7 +78,7 @@ namespace TadweerHub.BLL.Services.Classes
             }
 
         }
-        public void ConfirmDelivery(int driverUserId, int orderId, string deliveryCode, decimal? weighedKg)
+        public void ConfirmDelivery(int driverUserId, int orderId, string deliveryCode, decimal? weighedKg, string? weighbridgeImageUrl = null)
         {
             var delivery = _deliveryRepository.GetByOrderId(orderId)
                 ?? throw new InvalidOperationException("التوصيلة دي مش موجودة.");
@@ -162,6 +162,8 @@ namespace TadweerHub.BLL.Services.Classes
             delivery.Status = DeliveryStatus.Delivered;
             delivery.ConfirmedAt = now;
             delivery.WeighedKg = weighedKg;
+            if (!string.IsNullOrWhiteSpace(weighbridgeImageUrl))
+                delivery.WeighbridgeImageUrl = weighbridgeImageUrl;
             order.Status = OrderStatus.Completed;
             order.CompletedAt = now;
             lot.Status = LotStatus.Sold;

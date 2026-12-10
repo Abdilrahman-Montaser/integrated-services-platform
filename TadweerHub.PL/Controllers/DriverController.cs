@@ -14,9 +14,12 @@ namespace TadweerHub.PL.Controllers;
 public class DriverController : Controller
 {
     private readonly IDriverService _driverService;
-    public DriverController(IDriverService driverService)
+    private readonly IWebHostEnvironment _env;
+
+    public DriverController(IDriverService driverService, IWebHostEnvironment env)
     {
         _driverService = driverService;
+        _env = env;
     }
     // رقم المستخدم المسجّل دخول (هو نفسه مفتاح السائق)
     private int GetCurrentUserId()
@@ -58,11 +61,35 @@ public class DriverController : Controller
     }
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult ConfirmDelivery(int orderId, string deliveryCode, decimal? weighedKg)
+    public async Task<IActionResult> ConfirmDelivery(int orderId, string deliveryCode, decimal? weighedKg, IFormFile? weighbridgeImage)
     {
         try
         {
-            _driverService.ConfirmDelivery(GetCurrentUserId(), orderId, deliveryCode, weighedKg);
+            string? weighbridgeImageUrl = null;
+            if (weighbridgeImage is { Length: > 0 })
+            {
+                const long maxImageSize = 5 * 1024 * 1024;
+                var extension = Path.GetExtension(weighbridgeImage.FileName).ToLowerInvariant();
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+
+                if (!allowedExtensions.Contains(extension))
+                    throw new InvalidOperationException("صورة تذكرة الميزان يجب أن تكون JPG أو JPEG أو PNG أو WEBP.");
+                if (weighbridgeImage.Length > maxImageSize)
+                    throw new InvalidOperationException("حجم صورة تذكرة الميزان يجب ألا يتجاوز 5 ميجابايت.");
+
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                var folder = Path.Combine(webRoot, "uploads", "weighbridge");
+                Directory.CreateDirectory(folder);
+
+                var fileName = $"{Guid.NewGuid():N}{extension}";
+                var fullPath = Path.Combine(folder, fileName);
+                await using var stream = new FileStream(fullPath, FileMode.CreateNew);
+                await weighbridgeImage.CopyToAsync(stream);
+
+                weighbridgeImageUrl = $"/uploads/weighbridge/{fileName}";
+            }
+
+            _driverService.ConfirmDelivery(GetCurrentUserId(), orderId, deliveryCode, weighedKg, weighbridgeImageUrl);
             TempData["Success"] = "تم تأكيد التسليم وتحرير المبلغ من الضمان.";
         }
         catch (InvalidOperationException ex)
@@ -104,6 +131,7 @@ public class DriverController : Controller
             CreatedAt = o.CreatedAt,
             Factory = o.Lot.Factory?.CompanyName ?? "",
             Workshop = o.Workshop?.WorkshopName ?? "",
+            WeighbridgeImageUrl = d.WeighbridgeImageUrl,
             // كود التسليم عمداً فاضي: الورشة هي اللي بتدّيه للسائق، مينفعش يظهر له
             DeliveryCode = ""
         };

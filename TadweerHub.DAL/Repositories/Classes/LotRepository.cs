@@ -14,12 +14,16 @@ namespace TadweerHub.DAL.Repositories.Classes
 
         public Lot? GetByCode(string lotCode)
         {
-            return context.Lots.FirstOrDefault(l => l.LotCode == lotCode);
+            return context.Lots
+                .Include(l => l.LotImages)
+                .FirstOrDefault(l => l.LotCode == lotCode);
         }
 
         public Task<Lot?> GetByCodeAsync(string lotCode)
         {
-            return context.Lots.FirstOrDefaultAsync(l => l.LotCode == lotCode);
+            return context.Lots
+                .Include(l => l.LotImages)
+                .FirstOrDefaultAsync(l => l.LotCode == lotCode);
         }
 
         public Lot? GetDetailsByCode(string lotCode)

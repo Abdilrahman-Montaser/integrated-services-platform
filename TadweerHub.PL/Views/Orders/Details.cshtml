@@ -97,9 +97,18 @@
                         <span class="pill pill-completed"><i></i>مرفوعة</span>
                     </div>
                     <div class="tw-card-pad">
-                        <div class="ph light" style="--c:#EFE8D9;height:170px">
-                            <span class="ph-label">صورة تذكرة الميزان من السائق</span>
-                        </div>
+                        @if (!string.IsNullOrWhiteSpace(Model.WeighbridgeImageUrl))
+                        {
+                            <a href="@Model.WeighbridgeImageUrl" target="_blank" rel="noopener" title="فتح صورة تذكرة الميزان بحجم أكبر">
+                                <img src="@Model.WeighbridgeImageUrl" alt="صورة تذكرة الميزان" class="w-100 rounded object-fit-cover" style="height:240px" />
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="ph light" style="--c:#EFE8D9;height:170px">
+                                <span class="ph-label">تم تسجيل الوزن بدون رفع صورة للتذكرة.</span>
+                            </div>
+                        }
                     </div>
                 </div>
             }

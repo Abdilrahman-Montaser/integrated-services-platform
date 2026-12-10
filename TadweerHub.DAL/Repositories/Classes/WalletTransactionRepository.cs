@@ -20,6 +20,18 @@ namespace TadweerHub.DAL.Repositories.Classes
                 .ToList();
         }
 
+        public IReadOnlyList<WalletTransaction> GetPendingWithdrawals()
+        {
+            return context.Set<WalletTransaction>()
+                .AsNoTracking()
+                .Include(t => t.Wallet)
+                .ThenInclude(w => w.User)
+                .Where(t => t.Type == TadweerHub.DAL.Enums.TransactionType.Withdrawal &&
+                            t.Status == TadweerHub.DAL.Enums.TransactionStatus.Pending)
+                .OrderBy(t => t.CreatedAt)
+                .ToList();
+        }
+
         public WalletTransaction? GetByIdWithWallet(int transactionId)
         {
             return context.Set<WalletTransaction>()

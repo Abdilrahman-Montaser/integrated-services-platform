@@ -15,4 +15,6 @@ public class LotCardVM
     public string Governorate { get; set; } = "";
     public string Factory { get; set; } = "";
     public string Status { get; set; } = "active";  
+    public string? ImageUrl { get; set; }
+    public List<string> Images { get; set; } = new();
 }

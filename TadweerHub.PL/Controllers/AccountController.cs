@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Enums;
-using TadweerHub.PL.Mock;
 using TadweerHub.PL.ViewModels.Account;
 
 namespace TadweerHub.PL.Controllers

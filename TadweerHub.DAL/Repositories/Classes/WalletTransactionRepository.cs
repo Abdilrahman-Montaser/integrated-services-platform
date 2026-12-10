@@ -19,5 +19,31 @@ namespace TadweerHub.DAL.Repositories.Classes
                 .OrderByDescending(t => t.CreatedAt)
                 .ToList();
         }
+
+        public WalletTransaction? GetByIdWithWallet(int transactionId)
+        {
+            return context.Set<WalletTransaction>()
+                .Include(t => t.Wallet)
+                .FirstOrDefault(t => t.TransactionId == transactionId);
+        }
+
+        public IReadOnlyList<WalletTransaction> GetByOrderId(int orderId)
+        {
+            return context.Set<WalletTransaction>()
+                .AsNoTracking()
+                .Where(t => t.OrderId == orderId)
+                .OrderBy(t => t.CreatedAt)
+                .ToList();
+        }
+
+        public bool HasEscrowSettled(int orderId)
+        {
+            return context.Set<WalletTransaction>()
+                .AsNoTracking()
+                .Any(t => t.OrderId == orderId &&
+                    (t.Type == TadweerHub.DAL.Enums.TransactionType.EscrowRelease ||
+                     t.Type == TadweerHub.DAL.Enums.TransactionType.Refund) &&
+                    t.Status == TadweerHub.DAL.Enums.TransactionStatus.Completed);
+        }
     }
 }

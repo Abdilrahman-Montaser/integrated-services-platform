@@ -1,7 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TadweerHub.BLL.Services.Interfaces;
-
+using TadweerHub.DAL.Entities;
+using TadweerHub.DAL.Enums;
+using TadweerHub.DAL.Repositories.Interfaces;
 using TadweerHub.PL.ViewModels.Admin;
 using TadweerHub.PL.ViewModels.Orders;
 
@@ -10,72 +13,114 @@ namespace TadweerHub.PL.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminController : Controller
     {
-
         private readonly IAdminServices _adminServices;
-        public AdminController(IAdminServices adminServices)
+        private readonly ILotService _lotService;
+        private readonly IDisputeService _disputeService;
+        private readonly IUserRepository _userRepo;
+        private readonly IWalletService _walletService;
+        private readonly UserManager<User> _userManager;
+
+        public AdminController(
+            IAdminServices adminServices,
+            ILotService lotService,
+            IDisputeService disputeService,
+            IUserRepository userRepo,
+            UserManager<User> userManager,
+            IWalletService walletService
+            )
         {
             _adminServices = adminServices;
+            _lotService = lotService;
+            _disputeService = disputeService;
+            _userRepo = userRepo;
+            _userManager = userManager;
+            _walletService = walletService;
         }
 
-        public IActionResult Dashboard()
+        [HttpGet]
+        public async Task<IActionResult> Dashboard()
         {
             var orders = _adminServices.GetDashboardOrders();
-            var OrderRows = orders.Select(o => new OrderRowVM
+            ViewBag.ActiveLotsCount = (await _lotService.SearchActiveLotsAsync(null, null, null, null)).Count;
+
+            var orderRows = orders.Select(o => new OrderRowVM
             {
                 Id = o.OrderId,
                 OrderNo = o.OrderNo,
+                LotCode = o.Lot?.LotCode ?? "—",
+                LotName = o.Lot?.Title ?? "—",
+                ColorHex = o.Lot?.ColorHex ?? "#C4962C",
                 WeightKg = o.WeightKg,
                 LotPrice = o.LotPrice,
                 PlatformCommission = o.PlatformCommission,
                 DeliveryFee = o.DeliveryFee,
                 DistanceKm = o.DistanceKm,
                 Total = o.TotalAmount,
-                Status = o.Status.ToString().ToLower(),
+                Status = MapOrderStatus(o.Status),
+                Step = o.Status switch
+                {
+                    OrderStatus.Completed => 3,
+                    OrderStatus.InTransit or OrderStatus.Disputed => 2,
+                    _ => 1
+                },
                 CreatedAt = o.CreatedAt,
-                Workshop = o.Workshop?.ToString() ?? string.Empty
+                Factory = o.Lot?.Factory?.CompanyName ?? "—",
+                Workshop = o.Workshop?.WorkshopName ?? "—",
+                DriverName = o.Delivery?.Driver?.User?.FullName,
+                DeliveryCode = o.Delivery?.DeliveryCode ?? ""
             }).ToList();
-            return View(OrderRows);
+
+            ViewBag.FactoriesCount = _userRepo.GetByRole(UserRole.Factory).Count(u => u.Status == UserStatus.Active);
+            ViewBag.WorkshopsCount = _userRepo.GetByRole(UserRole.Workshop).Count(u => u.Status == UserStatus.Active);
+            ViewBag.DriversCount = _userRepo.GetByRole(UserRole.Driver).Count(u => u.Status == UserStatus.Active);
+
+            return View(orderRows);
         }
 
+        [HttpGet]
         public IActionResult Accounts()
-
         {
-            var PendingRequest = _adminServices.GetPendingAccounts();
-            var accounts = new List<PendingAccountVM>();
+            var pending = _adminServices.GetPendingAccounts();
 
-            foreach (var r in PendingRequest)
+            var model = pending.Select(r =>
             {
-                var docs = new List<DocumentItemVM>();
-                if (r.Documents != null)
+                var roleKey = r.User.Role.ToString().ToLowerInvariant();
+                var docs = r.Documents.Select(d => new DocumentItemVM
                 {
-                    foreach (var d in r.Documents)
-                    {
-                        docs.Add(new DocumentItemVM
-                        {
-                            DocType = d.DocType ?? "مستند",
-                            FileUrl = d.FileUrl ?? "#"
-                        });
-                    }
-                }
+                    DocType = d.DocType ?? "",
+                    FileUrl = d.FileUrl ?? ""
+                }).ToList();
 
-                accounts.Add(new PendingAccountVM
+                string? missing = r.User.Role switch
+                {
+                    UserRole.Factory when docs.Count < 2 =>
+                        !docs.Any(d => d.DocType.Contains("سجل")) ? "السجل التجاري" : "البطاقة الضريبية",
+                    UserRole.Driver when docs.Count < 2 =>
+                        !docs.Any(d => d.DocType.Contains("قيادة")) ? "رخصة القيادة" : "رخصة المركبة",
+                    UserRole.Workshop when docs.Count < 1 => "بطاقة الرقم القومي",
+                    _ => null
+                };
+
+                return new PendingAccountVM
                 {
                     Id = r.RequestId,
-                    Name = r.User?.FullName ?? "",
-                    Role = r.User?.Role.ToString().ToLower() ?? "",
-                    Governorate = r.User != null ? _adminServices.GetUserGovernorate(r.User) : "_",
+                    Name = r.User.FullName,
+                    Role = roleKey,
+                    Governorate = _adminServices.GetUserGovernorate(r.User),
                     Documents = docs,
-                    SubmittedAt = r.SubmittedAt
-                });
-            }
-            return View(accounts);
+                    MissingDocument = missing,
+                    SubmittedAt = r.SubmittedAt.ToLocalTime()
+                };
+            }).ToList();
+
+            return View(model);
         }
 
         [HttpPost]
         public IActionResult Approve(int id)
         {
             _adminServices.ApproveAccount(id);
-            TempData["Success"] = "تم قبول وتفعيل الحساب بنجاح.";
+            TempData["Success"] = "تم قبول الحساب وتفعيله بنجاح.";
             return RedirectToAction(nameof(Accounts));
         }
 
@@ -86,31 +131,68 @@ namespace TadweerHub.PL.Controllers
             TempData["Success"] = "تم رفض طلب الحساب.";
             return RedirectToAction(nameof(Accounts));
         }
-        //#region MyRegion
-        ////        var accounts = new List<PendingAccountVM>
-        ////{
-        ////    new() { Id = 1, Name = "مصنع الوادي للغزل والنسيج", Role = "factory", Governorate = "الغربية",
-        ////            Documents = { "سجل تجاري", "بطاقة ضريبية" }, SubmittedAt = new DateTime(2026, 11, 12, 9, 14, 0) },
-        ////    new() { Id = 2, Name = "شركة الفيروز للملابس", Role = "factory", Governorate = "الإسكندرية",
-        ////            Documents = { "سجل تجاري", "بطاقة ضريبية" }, SubmittedAt = new DateTime(2026, 11, 12, 8, 2, 0) },
-        ////    new() { Id = 3, Name = "ورشة يد مصرية", Role = "workshop", Governorate = "القاهرة",
-        ////            Documents = { "بطاقة هوية" }, SubmittedAt = new DateTime(2026, 11, 11, 21, 40, 0) },
-        ////    new() { Id = 4, Name = "أحمد سعيد", Role = "driver", Governorate = "الجيزة",
-        ////            Documents = { "رخصة قيادة", "رخصة مركبة" }, SubmittedAt = new DateTime(2026, 11, 11, 18, 25, 0) },
-        ////    new() { Id = 5, Name = "مصنع الشروق للتريكو", Role = "factory", Governorate = "القليوبية",
-        ////            Documents = { "سجل تجاري" }, MissingDocument = "البطاقة الضريبية",
-        ////            SubmittedAt = new DateTime(2026, 11, 11, 15, 10, 0) },
-        ////    new() { Id = 6, Name = "مشغل الصفا", Role = "workshop", Governorate = "الدقهلية",
-        ////            Documents = { "بطاقة هوية" }, SubmittedAt = new DateTime(2026, 11, 11, 11, 47, 0) },
-        ////    new() { Id = 7, Name = "كريم فتحي", Role = "driver", Governorate = "الشرقية",
-        ////            Documents = { "رخصة قيادة", "رخصة مركبة" }, SubmittedAt = new DateTime(2026, 11, 10, 22, 3, 0) },
-        ////}; 
 
-        //#endregion
+        [HttpGet]
+        public IActionResult Disputes()
+        {
+            var disputes = _disputeService.GetAllDisputes();
+            return View(disputes);
+        }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ApproveWithdrawal(int transactionId)
+        {
+            try
+            {
+                _walletService.ApproveWithdrawal(transactionId);
+                TempData["Success"] = "تم اعتماد طلب السحب.";
+            }
+            catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+            return RedirectToAction(nameof(Dashboard));
+        }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult RejectWithdrawal(int transactionId, string? reason)
+        {
+            try
+            {
+                _walletService.RejectWithdrawal(transactionId, reason);
+                TempData["Success"] = "تم رفض طلب السحب وإعادة المبلغ للمحفظة.";
+            }
+            catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
+            return RedirectToAction(nameof(Dashboard));
+        }
 
+        [HttpPost]
+        public IActionResult ResolveDispute(int disputeId, bool refundWorkshop, string? resolutionNote)
+        {
+            try
+            {
+                int adminId = int.Parse(_userManager.GetUserId(User)!);
+                _disputeService.ResolveDispute(adminId, disputeId, refundWorkshop, resolutionNote);
+                TempData["Success"] = refundWorkshop
+                    ? "تم قبول النزاع ورد إجمالي المبلغ لمحفظة الورشة."
+                    : "تم رفض النزاع وتحرير مستحقات المصنع والسائق.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
 
+            return RedirectToAction(nameof(Disputes));
+        }
 
+        private static string MapOrderStatus(OrderStatus status) => status switch
+        {
+            OrderStatus.Paid => "funded",
+            OrderStatus.InTransit => "transit",
+            OrderStatus.Completed => "completed",
+            OrderStatus.Disputed => "disputed",
+            OrderStatus.Refunded => "rejected",
+            OrderStatus.Cancelled => "cancelled",
+            _ => "pending"
+        };
     }
 }

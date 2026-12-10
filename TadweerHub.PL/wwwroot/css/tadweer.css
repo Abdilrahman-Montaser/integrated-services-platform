@@ -125,6 +125,11 @@ a{color:var(--green)}
 .side-user{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px;border:1.5px dashed var(--sand-d);border-radius:12px;background:var(--paper-2)}
 .main{flex:1;min-width:0}
 .topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;border-bottom:1px solid var(--line)}
+.topbar > .input-group{width:min(520px,55%);height:42px;align-items:center;background:var(--paper-3);border:1.5px solid var(--line);border-radius:999px;padding:0 14px;transition:border-color .15s,box-shadow .15s}
+.topbar > .input-group:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(47,93,58,.14)}
+.topbar > .input-group > .bi{color:var(--muted);font-size:16px;margin-left:8px}
+.topbar > .input-group > input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:14px;padding:0}
+.topbar > .input-group > input::placeholder{color:var(--faint)}
 .page{padding:32px 40px 56px}
 .page-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:24px}
 .page-head h1{font-size:28px;margin:0}

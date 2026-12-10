@@ -21,6 +21,27 @@ namespace TadweerHub.DAL.Seeding
                     await roleManager.CreateAsync(new IdentityRole<int>(role));
             }
 
+            var platformEmail = "platform@tadweerhub.local";
+            var platformUser = await userManager.FindByEmailAsync(platformEmail);
+            if (platformUser == null)
+            {
+                platformUser = new User
+                {
+                    UserName = platformEmail,
+                    Email = platformEmail,
+                    EmailConfirmed = true,
+                    PhoneNumber = "01000000001",
+                    FullName = "محفظة منصة تدوير هب",
+                    Role = Enums.UserRole.Admin,
+                    Status = Enums.UserStatus.Active,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                var result = await userManager.CreateAsync(platformUser, "Platform@123");
+                if (result.Succeeded)
+                    await userManager.AddToRoleAsync(platformUser, "Admin");
+            }
+
             var adminEmail = "admin@gmail.com";
             var adminUser = await userManager.FindByEmailAsync(adminEmail);
             if (adminUser == null)
@@ -52,40 +73,28 @@ namespace TadweerHub.DAL.Seeding
                     new MaterialType { Name = "صوف", Co2PerTon = 6.0m, WaterLPerTon = 1800m },
                     new MaterialType { Name = "فسكوز", Co2PerTon = 3.1m, WaterLPerTon = 900m }
                 );
+
                 await context.SaveChangesAsync();
             }
-            // حساب سائق تجريبي (للتطوير فقط)
-            var driverEmail = "driver@gmail.com";
-            var driverUser = await userManager.FindByEmailAsync(driverEmail);
-            if (driverUser == null)
-            {
-                driverUser = new User
-                {
-                    UserName = driverEmail,
-                    Email = driverEmail,
-                    EmailConfirmed = true,
-                    PhoneNumber = "01000000001",
-                    FullName = "محمود السيد",
-                    Role = Enums.UserRole.Driver,
-                    Status = Enums.UserStatus.Active,
-                    CreatedAt = DateTime.UtcNow
-                };
 
-                var driverResult = await userManager.CreateAsync(driverUser, "Driver@123");
-                if (driverResult.Succeeded)
-                    await userManager.AddToRoleAsync(driverUser, "Driver");
+            if (platformUser != null && !context.Wallets.Any(w => w.UserId == platformUser.Id))
+            {
+                context.Wallets.Add(new Wallet
+                {
+                    UserId = platformUser.Id,
+                    AvailableBalance = 0m,
+                    HeldBalance = 0m
+                });
+                await context.SaveChangesAsync();
             }
 
-            // صف السائق في جدول Drivers (مفتاحه UserId)
-            if (driverUser != null && !context.Drivers.Any(d => d.UserId == driverUser.Id))
+            if (adminUser != null && !context.Wallets.Any(w => w.UserId == adminUser.Id))
             {
-                context.Drivers.Add(new Driver
+                context.Wallets.Add(new Wallet
                 {
-                    UserId = driverUser.Id,
-                    VehicleType = "سيارة ربع نقل",
-                    PlateNumber = "أ ب ج 4821",
-                    Governorate = "القاهرة",
-                    IsAvailable = true
+                    UserId = adminUser.Id,
+                    AvailableBalance = 0m,
+                    HeldBalance = 0m
                 });
                 await context.SaveChangesAsync();
             }

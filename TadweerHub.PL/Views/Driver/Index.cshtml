@@ -1,161 +1,184 @@
-﻿@model List<TadweerHub.PL.ViewModels.Orders.OrderRowVM>
+﻿@model List<OrderRowVM>
 @{
     ViewData["Title"] = "لوحة السائق";
+    var inv = CultureInfo.InvariantCulture;
 
     string driverName = ViewBag.DriverName as string ?? "";
     string vehicleType = ViewBag.VehicleType as string ?? "";
     string plateNumber = ViewBag.PlateNumber as string ?? "";
     bool isAvailable = ViewBag.IsAvailable is bool b && b;
 
-    var available = ViewBag.AvailableDeliveries as List<TadweerHub.PL.ViewModels.Orders.OrderRowVM>
-                    ?? new List<TadweerHub.PL.ViewModels.Orders.OrderRowVM>();
-
+    var available = ViewBag.AvailableDeliveries as List<OrderRowVM> ?? new();
     var active = Model.Where(o => o.Status != "completed").ToList();
     var completed = Model.Where(o => o.Status == "completed").ToList();
 }
 
-@* رسائل النجاح والخطأ *@
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+<section class="container-tw" style="padding-top:40px">
 
-@* بيانات السائق الحقيقية *@
-<div class="mb-4">
-    <h4 class="mb-1">@driverName</h4>
-    <div class="text-muted">
-        @vehicleType (@plateNumber)
-        @if (isAvailable)
+    <div class="page-head">
+        <div>
+            <h1>لوحة السائق</h1>
+            <p>
+                @driverName · @vehicleType (<span class="mono">@plateNumber</span>)
+                @if (isAvailable)
+                {
+                    <span class="verified ms-2"><i class="bi bi-patch-check-fill"></i> متاح للتوصيل</span>
+                }
+                else
+                {
+                    <span class="pill pill-pending ms-2"><i></i>غير متاح</span>
+                }
+            </p>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="note mb-4">
+            <i class="bi bi-check-circle-fill"></i>
+            <div>@TempData["Success"]</div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="note mb-4" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
+            <i class="bi bi-exclamation-triangle-fill" style="color:var(--red)"></i>
+            <div>@TempData["Error"]</div>
+        </div>
+    }
+
+    @* 1) الشحنات المتاحة للقبول *@
+    <div class="tw-card mb-4">
+        <div class="tw-card-head">
+            <h3>شحنات متاحة للقبول</h3>
+            <span class="fs-13 text-muted-tw"><span class="mono">@available.Count</span> شحنات</span>
+        </div>
+
+        @if (!available.Any())
         {
-            <span class="badge bg-success ms-2">متاح للتوصيل</span>
+            <div class="tw-card-pad text-muted-tw fs-14">لا توجد شحنات متاحة حالياً.</div>
         }
         else
         {
-            <span class="badge bg-secondary ms-2">غير متاح</span>
+            <table class="tw-table">
+                <thead>
+                    <tr>
+                        <th>رقم الطلب</th>
+                        <th>اللوط</th>
+                        <th>من (المصنع)</th>
+                        <th>إلى (الورشة)</th>
+                        <th>الوزن</th>
+                        <th>أجر التوصيل</th>
+                        <th style="width:150px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in available)
+                    {
+                        <tr>
+                            <td class="num fw-semibold fs-13">@o.OrderNo</td>
+                            <td class="fw-semibold">@o.LotName</td>
+                            <td class="fs-13">@o.Factory</td>
+                            <td class="fs-13">@o.Workshop</td>
+                            <td class="num fs-13">@o.WeightKg.ToString("N0", inv) كجم</td>
+                            <td><span class="num fw-semibold" style="color:var(--green)">@o.DeliveryFee.ToString("N0", inv)</span> <span class="cur">ج.م</span></td>
+                            <td>
+                                <form asp-action="AcceptDelivery" method="post">
+                                    <input type="hidden" name="orderId" value="@o.Id" />
+                                    <button type="submit" class="btn btn-tw-primary btn-sm">قبول الشحنة</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         }
     </div>
-</div>
 
-@* 1) الشحنات المتاحة للقبول *@
-<h5 class="mb-3">شحنات متاحة للقبول</h5>
-@if (!available.Any())
-{
-    <p class="text-muted">مفيش شحنات متاحة دلوقتي.</p>
-}
-else
-{
-    <div class="table-responsive mb-4">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>رقم الطلب</th>
-                    <th>اللوط</th>
-                    <th>من (المصنع)</th>
-                    <th>إلى (الورشة)</th>
-                    <th>الوزن</th>
-                    <th>أجر التوصيل</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var o in available)
-                {
-                    <tr>
-                        <td>@o.OrderNo</td>
-                        <td>@o.LotName</td>
-                        <td>@o.Factory</td>
-                        <td>@o.Workshop</td>
-                        <td>@o.WeightKg كجم</td>
-                        <td>@o.DeliveryFee.ToString("N0") ج.م</td>
-                        <td>
-                            <form asp-action="AcceptDelivery" method="post">
-                                <input type="hidden" name="orderId" value="@o.Id" />
-                                <button type="submit" class="btn btn-sm btn-primary">قبول الشحنة</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
-
-@* 2) توصيلاتي الجارية *@
-<h5 class="mb-3">توصيلاتي الجارية</h5>
-@if (!active.Any())
-{
-    <p class="text-muted">مفيش توصيلات جارية.</p>
-}
-else
-{
-    foreach (var o in active)
+    @* 2) توصيلاتي الجارية *@
+    <h3 class="fs-5 mb-3">توصيلاتي الجارية (<span class="mono">@active.Count</span>)</h3>
+    @if (!active.Any())
     {
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="d-flex justify-content-between">
-                    <strong>@o.OrderNo · @o.LotName</strong>
-                    <span>@o.Factory ← @o.Workshop</span>
+        <div class="tw-card tw-card-pad text-muted-tw fs-14 mb-4">لا توجد توصيلات جارية حالياً.</div>
+    }
+    else
+    {
+        foreach (var o in active)
+        {
+            <div class="tw-card tw-card-pad mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="mono fw-semibold me-2">@o.OrderNo</span>
+                        <strong class="fs-5">@o.LotName</strong>
+                    </div>
+                    <partial name="_StatusPill" model="o.Status" />
                 </div>
-                <div class="text-muted mb-3">
-                    @o.WeightKg كجم · أجر التوصيل @o.DeliveryFee.ToString("N0") ج.م
+                <div class="text-muted-tw fs-13 mb-3">
+                    من <strong>@o.Factory</strong> إلى <strong>@o.Workshop</strong> ·
+                    الوزن المعلن: <span class="mono">@o.WeightKg.ToString("N0", inv)</span> كجم ·
+                    أجر التوصيل: <span class="mono fw-semibold" style="color:var(--green)">@o.DeliveryFee.ToString("N0", inv)</span> ج.م
                 </div>
 
                 @if (o.Status == "transit")
                 {
-                    <form asp-action="ConfirmDelivery" method="post" class="row g-2">
+                    <form asp-action="ConfirmDelivery" method="post" class="row g-2 align-items-center">
+                        <input type="hidden" name="orderId" value="@o.Id" />
                         <div class="col-md-4">
                             <input type="number" step="0.01" min="0.01" name="weighedKg"
-                                   class="form-control" placeholder="الوزن الفعلي (كجم)" required />
+                                   class="form-control" placeholder="الوزن الفعلي بالميزان (كجم)" required dir="ltr" />
                         </div>
                         <div class="col-md-4">
                             <input type="text" name="deliveryCode" class="form-control"
-                                   placeholder="كود التسليم من الورشة" required />
+                                   placeholder="كود التسليم (٦ أرقام من الورشة)" maxlength="6" required dir="ltr" />
                         </div>
                         <div class="col-md-4">
-                            <button type="submit" class="btn btn-success w-100">تأكيد التسليم</button>
+                            <button type="submit" class="btn btn-tw-primary w-100">
+                                <i class="bi bi-check2-circle"></i> تأكيد التسليم وتحرير الضمان
+                            </button>
                         </div>
                     </form>
                 }
             </div>
-        </div>
+        }
     }
-}
 
-@* 3) توصيلات مكتملة *@
-<h5 class="mb-3 mt-4">توصيلات مكتملة</h5>
-@if (!completed.Any())
-{
-    <p class="text-muted">لسه مفيش توصيلات مكتملة.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>رقم الطلب</th>
-                    <th>اللوط</th>
-                    <th>من</th>
-                    <th>إلى</th>
-                    <th>الأجر</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var o in completed)
-                {
+    @* 3) توصيلات مكتملة *@
+    <div class="tw-card mt-4">
+        <div class="tw-card-head">
+            <h3>توصيلات مكتملة</h3>
+            <span class="fs-13 text-muted-tw"><span class="mono">@completed.Count</span> توصيلات</span>
+        </div>
+
+        @if (!completed.Any())
+        {
+            <div class="tw-card-pad text-muted-tw fs-14">لم تكتمل أي توصيلات بعد.</div>
+        }
+        else
+        {
+            <table class="tw-table">
+                <thead>
                     <tr>
-                        <td>@o.OrderNo</td>
-                        <td>@o.LotName</td>
-                        <td>@o.Factory</td>
-                        <td>@o.Workshop</td>
-                        <td>@o.DeliveryFee.ToString("N0") ج.م</td>
+                        <th>رقم الطلب</th>
+                        <th>اللوط</th>
+                        <th>من</th>
+                        <th>إلى</th>
+                        <th>أجر التوصيل</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var o in completed)
+                    {
+                        <tr>
+                            <td class="num fw-semibold fs-13">@o.OrderNo</td>
+                            <td class="fw-semibold">@o.LotName</td>
+                            <td class="fs-13">@o.Factory</td>
+                            <td class="fs-13">@o.Workshop</td>
+                            <td><span class="num fw-semibold" style="color:var(--green)">@o.DeliveryFee.ToString("N0", inv)</span> <span class="cur">ج.م</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </div>
-}
+
+</section>

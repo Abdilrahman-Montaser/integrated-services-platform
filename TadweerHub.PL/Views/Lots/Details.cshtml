@@ -7,6 +7,8 @@
     decimal deliveryFee = 350m;
     decimal total = Model.Price + deliveryFee;
     bool canAfford = walletAvailable >= total;
+    var images = ViewBag.Images as List<string> ?? new();
+    string? desc = ViewBag.Description as string;
 }
 
 <section class="container-tw" style="padding-top:40px">
@@ -36,9 +38,16 @@
         <!-- تفاصيل اللوط (يمين) -->
         <div class="col-lg-7">
             <div class="tw-card overflow-hidden mb-4">
-                <div class="ph @(Model.IsLight ? "light" : "")" style="--c:@Model.ColorHex;height:260px;border-radius:0">
-                    <span class="ph-label">عينة اللون: @Model.ColorName (@Model.ColorHex)</span>
-                </div>
+                @if (images.Any())
+                {
+                    <img src="@images.First()" alt="@Model.Name" class="w-100 object-fit-cover" style="height:280px" />
+                }
+                else
+                {
+                    <div class="ph @(Model.IsLight ? "light" : "")" style="--c:@Model.ColorHex;height:260px;border-radius:0">
+                        <span class="ph-label">عينة اللون: @Model.ColorName (@Model.ColorHex)</span>
+                    </div>
+                }
                 <div class="tw-card-pad">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
@@ -99,6 +108,19 @@
                         هذا اللوط محجوز أو مباع حالياً
                     </button>
                 }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-tw-primary w-100 btn-lg">
+                        <i class="bi bi-box-arrow-in-left"></i> سجّل الدخول كورشة للشراء
+                    </a>
+                }
+                else if (!User.IsInRole("Workshop"))
+                {
+                    <div class="note">
+                        <i class="bi bi-info-circle"></i>
+                        <div class="fs-13">حجز وشراء اللوطات متاح لحسابات الورش فقط.</div>
+                    </div>
+                }
                 else if (!canAfford)
                 {
                     <a asp-controller="Wallet" asp-action="Index" class="btn btn-tw-accent w-100 btn-lg">
@@ -111,7 +133,7 @@
                         <input type="hidden" name="code" value="@Model.Code" />
                         <div class="mb-3">
                             <label class="form-label fs-13">عنوان استلام الورشة</label>
-                            <input type="text" name="deliveryAddress" class="form-control" value="الجيزة — المنطقة الصناعية بأبو رواش" required />
+                            <input type="text" name="deliveryAddress" class="form-control" required placeholder="أدخل عنوان الورشة بالتفصيل" />
                         </div>
                         <button type="submit" class="btn btn-tw-primary w-100 btn-lg">
                             <i class="bi bi-shield-lock"></i> شراء وحجز المبلغ بالمحفظة

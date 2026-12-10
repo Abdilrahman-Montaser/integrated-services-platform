@@ -11,10 +11,11 @@
     var waterM3 = Math.Round((savedKg / 1000m) * 2700m, 0);
 }
 
+<section class="container-tw" style="padding-top:40px">
 <div class="page-head">
     <div>
         <h1>لوحة المصنع</h1>
-        <p>مصنع النيل للنسيج · المحلة الكبرى <span class="verified ms-1"><i class="bi bi-patch-check-fill"></i> حساب موثّق</span></p>
+        <p>@(ViewBag.FactoryName ?? "المصنع") · @(ViewBag.FactoryGov ?? "") <span class="verified ms-1"><i class="bi bi-patch-check-fill"></i> حساب موثّق</span></p>
     </div>
     <a asp-controller="Factory" asp-action="CreateLot" class="btn btn-tw-primary">
         <i class="bi bi-plus-circle"></i> إضافة لوط جديد

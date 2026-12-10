@@ -3,67 +3,108 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TadweerHub.BLL.Services.Interfaces;
 using TadweerHub.DAL.Entities;
-using TadweerHub.PL.Mock;
+using TadweerHub.PL.ViewModels.Lots;
 
-namespace TadweerHub.PL.Controllers;
-
-public class LotsController : Controller
+namespace TadweerHub.PL.Controllers
 {
-    private readonly IOrderService _orderService;
-    private readonly IWalletService _walletService;
-    private readonly UserManager<User> _userManager;
-
-    public LotsController(IOrderService orderService, IWalletService walletService, UserManager<User> userManager)
+    public class LotsController : Controller
     {
-        _orderService = orderService;
-        _walletService = walletService;
-        _userManager = userManager;
-    }
+        private readonly ILotService _lotService;
+        private readonly IWalletService _walletService;
+        private readonly IOrderService _orderService;
+        private readonly UserManager<User> _userManager;
 
-    private int CurrentUserId => int.Parse(_userManager.GetUserId(User)!);
+        public LotsController(
+            ILotService lotService,
+            IWalletService walletService,
+            IOrderService orderService,
+            UserManager<User> userManager)
+        {
+            _lotService = lotService;
+            _walletService = walletService;
+            _orderService = orderService;
+            _userManager = userManager;
+        }
 
-    [HttpGet]
-    public IActionResult Index(string? material, string? governorate, decimal? maxPrice, string? q)
-    {
-        var query = MockData.Lots.Where(l => l.Status == "active");
+        private int CurrentUserId => int.Parse(_userManager.GetUserId(User)!);
 
-        if (!string.IsNullOrWhiteSpace(material))
-            query = query.Where(l => l.Material == material);
 
-        if (!string.IsNullOrWhiteSpace(governorate))
-            query = query.Where(l => l.Governorate == governorate);
+        [HttpGet]
+        public async Task<IActionResult> Index(string? material, string? governorate, decimal? maxPrice, string? q)
+        {
+            var lots = (await _lotService.SearchActiveLotsAsync(material, governorate, maxPrice, q))
+                .Select(MapToLotCardVM)
+                .ToList();
 
-        if (maxPrice.HasValue && maxPrice.Value > 0)
-            query = query.Where(l => l.Price <= maxPrice.Value);
+            ViewBag.Materials = (await _lotService.GetAllMaterialNamesAsync()).ToList();
+            ViewBag.Governorates = (await _lotService.GetActiveGovernoratesAsync()).ToList();
+            ViewBag.SelectedMaterial = material;
+            ViewBag.SelectedGov = governorate;
+            ViewBag.MaxPrice = maxPrice;
+            ViewBag.Query = q;
 
-        if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(l => l.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
-                                  || l.Code.Contains(q, StringComparison.OrdinalIgnoreCase)
-                                  || l.Factory.Contains(q, StringComparison.OrdinalIgnoreCase));
+            return View(lots);
+        }
 
-        ViewBag.Materials = MockData.Lots.Select(l => l.Material).Distinct().ToList();
-        ViewBag.Governorates = MockData.Lots.Select(l => l.Governorate).Distinct().ToList();
-        ViewBag.SelectedMaterial = material;
-        ViewBag.SelectedGov = governorate;
-        ViewBag.MaxPrice = maxPrice;
-        ViewBag.Query = q;
+        [HttpGet]
+        public async Task<IActionResult> Details(string id)
+        {
+            var lot = await _lotService.GetLotDetailsByCodeAsync(id);
+            if (lot == null) return NotFound();
 
-        return View(query.ToList());
-    }
+            decimal walletAvailable = 0m;
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Workshop"))
+            {
+                var userIdStr = _userManager.GetUserId(User);
+                if (int.TryParse(userIdStr, out int userId))
+                {
+                    walletAvailable = _walletService.GetWallet(userId).AvailableBalance;
+                }
+            }
 
-    [HttpGet]
-    public IActionResult Details(string id)
-    {
-        var lot = MockData.Lots.FirstOrDefault(l =>
-            string.Equals(l.Code, id, StringComparison.OrdinalIgnoreCase));
+            ViewBag.WalletAvailable = walletAvailable;
+            ViewBag.Description = lot.Description;
+            ViewBag.PickupAddress = lot.PickupAddress;
+            ViewBag.Images = lot.LotImages
+                .OrderByDescending(i => i.IsPrimary)
+                .ThenBy(i => i.SortOrder)
+                .Select(i => i.ImageUrl)
+                .ToList();
 
-        if (lot == null) return NotFound();
+            return View(MapToLotCardVM(lot));
+        }
 
-        // الرصيد الحقيقي من محفظة الورشة
-        ViewBag.WalletAvailable = User.IsInRole("Workshop")
-            ? _walletService.GetWallet(CurrentUserId).AvailableBalance
-            : 0m;
-
-        return View(lot);
+        [HttpPost]
+        [Authorize(Roles = "Workshop")]
+        public async Task<IActionResult> Buy(string code, string deliveryAddress)
+        {
+            try
+            {
+                await _orderService.PlaceOrderAsync(CurrentUserId, code, deliveryAddress);
+                TempData["Success"] = "تم حجز اللوط بنجاح! المبلغ محجوز في الضمان لحين الاستلام.";
+                return RedirectToAction("Index", "Orders");
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+                return RedirectToAction(nameof(Details), new { id = code });
+            }
+        }
+        private static LotCardVM MapToLotCardVM(Lot l) => new()
+        {
+            Code = l.LotCode,
+            Name = l.Title,
+            Material = l.MaterialType?.Name ?? "—",
+            Condition = l.Condition ?? "—",
+            ColorName = l.ColorName ?? "—",
+            ColorHex = l.ColorHex ?? "#C4962C",
+            IsLight = (l.ColorHex ?? "").ToUpperInvariant() is "#ECE6D8" or "#C6B186" or "#FFFFFF" or "#F6F1E7",
+            WeightKg = l.WeightKg,
+            RollsCount = l.RollsCount,
+            Price = l.TotalPrice,
+            Governorate = l.Governorate ?? "—",
+            Factory = l.Factory?.CompanyName ?? "—",
+            Status = l.Status.ToString().ToLowerInvariant()
+        };
     }
 }

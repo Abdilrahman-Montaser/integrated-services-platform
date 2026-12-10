@@ -1,0 +1,114 @@
+﻿@using TadweerHub.DAL.Enums
+@model List<Dispute>
+@{
+    ViewData["Title"] = "إدارة النزاعات";
+    var inv = CultureInfo.InvariantCulture;
+    var openCount = Model.Count(d => d.Status == DisputeStatus.Open);
+}
+
+<section class="container-tw" style="padding-top:40px">
+
+    <div class="page-head">
+        @if (TempData["Success"] != null)
+    {
+        <div class="note mb-4">
+            <i class="bi bi-check-circle-fill"></i>
+            <div>@TempData["Success"]</div>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="note mb-4" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
+            <i class="bi bi-exclamation-triangle-fill" style="color:var(--red)"></i>
+            <div>@TempData["Error"]</div>
+        </div>
+    }
+        <div>
+            <h1>إدارة النزاعات</h1>
+            <p><span class="mono">@openCount</span> نزاعات مفتوحة بانتظار قرار الإدارة</p>
+        </div>
+        <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-tw-soft">
+            <i class="bi bi-arrow-right"></i> لوحة الإدارة
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="tw-card tw-card-pad text-center py-5 text-muted-tw">
+            لا توجد نزاعات مسجلة على المنصة حتى الآن.
+        </div>
+    }
+    else
+    {
+        foreach (var d in Model)
+        {
+            var isOpen = d.Status == DisputeStatus.Open;
+            <div class="tw-card tw-card-pad mb-3">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <span class="mono fw-semibold me-2">@d.Order.OrderNo</span>
+                        <strong class="fs-5">@d.Order.Lot.Title</strong>
+                        <span class="text-muted-tw fs-13 ms-2">· @d.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", inv)</span>
+                    </div>
+                    @if (isOpen)
+                    {
+                        <partial name="_StatusPill" model="@("disputed")" />
+                    }
+                    else
+                    {
+                        <partial name="_StatusPill" model="@("completed")" />
+                    }
+                </div>
+
+                <div class="fs-13 text-muted-tw mb-2">
+                    الورشة (مقدّمة النزاع): <strong>@d.Order.Workshop.WorkshopName</strong> ·
+                    المصنع: <strong>@d.Order.Lot.Factory.CompanyName</strong> ·
+                    المبلغ المحجوز: <span class="mono fw-bold" style="color:var(--blue)">@d.Order.TotalAmount.ToString("N0", inv)</span> ج.م
+                </div>
+
+                <div class="p-3 mb-3" style="background:var(--sand-2);border-radius:10px">
+                    <div class="fw-semibold fs-13 mb-1">السبب: @d.Reason</div>
+                    <div class="fs-13 text-muted-tw">@d.Description</div>
+                    @if (!string.IsNullOrWhiteSpace(d.EvidenceUrl))
+                    {
+                        <a href="@d.EvidenceUrl" target="_blank" class="btn btn-tw-soft btn-sm mt-2">
+                            <i class="bi bi-image"></i> معاينة صورة الإثبات
+                        </a>
+                    }
+                </div>
+
+                @if (isOpen)
+                {
+                    <form asp-action="ResolveDispute" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="disputeId" value="@d.DisputeId" />
+
+                        <input type="text" name="resolutionNote" class="form-control form-control-sm"
+                               style="max-width:360px" placeholder="اكتب سبب القرار للطرفين (اختياري)" />
+
+                        <button type="submit" name="refundWorkshop" value="true" class="btn btn-tw-danger btn-sm">
+                            <i class="bi bi-arrow-counterclockwise"></i> رد المبلغ للورشة
+                        </button>
+
+                        <button type="submit" name="refundWorkshop" value="false" class="btn btn-tw-primary btn-sm">
+                            <i class="bi bi-check2-circle"></i> رفض النزاع وتحرير للمصنع
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="fs-13" style="color:var(--green)">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <strong>قرار الإدارة:</strong>
+                        @(d.Status == DisputeStatus.ResolvedRefund ? "تم رد المبلغ للورشة" : "تم تحرير الضمان للمصنع")
+                        @if (!string.IsNullOrWhiteSpace(d.ResolutionNote))
+                        {
+                            <span>— @d.ResolutionNote</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+
+</section>

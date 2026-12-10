@@ -29,6 +29,14 @@
         </a>
     </div>
 
+    @if (TempData["Success"] != null)
+    {
+        <div class="note mb-4">
+            <i class="bi bi-check-circle-fill"></i>
+            <div>@TempData["Success"]</div>
+        </div>
+    }
+
     <div class="tabs-tw">
         <a asp-action="Index" class="@(filter == "all" ? "active" : "")">الكل<span class="mono">@Model.Count</span></a>
         <a asp-action="Index" asp-route-status="active" class="@(filter == "active" ? "active" : "")">نشطة<span class="mono">@Model.Count(IsActive)</span></a>

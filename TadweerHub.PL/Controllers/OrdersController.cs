@@ -12,30 +12,38 @@ namespace TadweerHub.PL.Controllers
     public class OrdersController : Controller
     {
         private readonly IOrderService _orderService;
+        private readonly IDisputeService _disputeService;
         private readonly UserManager<User> _userManager;
+        private readonly IWebHostEnvironment _env;
 
-        public OrdersController(IOrderService orderService, UserManager<User> userManager)
+        public OrdersController(
+            IOrderService orderService,
+            IDisputeService disputeService,
+            UserManager<User> userManager,
+            IWebHostEnvironment env)
         {
             _orderService = orderService;
+            _disputeService = disputeService;
             _userManager = userManager;
+            _env = env;
         }
 
         private int CurrentUserId => int.Parse(_userManager.GetUserId(User)!);
 
-        public IActionResult Index(string? status)
+        public async Task<IActionResult> Index(string? status)
         {
             ViewData["Filter"] = status ?? "all";
 
-            var orders = _orderService.GetWorkshopOrders(CurrentUserId)
+            var orders = (await _orderService.GetWorkshopOrdersAsync(CurrentUserId))
                 .Select(o => Fill(new OrderRowVM(), o))
                 .ToList();
 
             return View(orders);
         }
 
-        public IActionResult Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
-            var order = _orderService.GetWorkshopOrderDetails(id, CurrentUserId);
+            var order = await _orderService.GetWorkshopOrderDetailsAsync(id, CurrentUserId);
             if (order == null) return NotFound();
 
             var vm = Fill(new OrderDetailsVM(), order);
@@ -56,6 +64,55 @@ namespace TadweerHub.PL.Controllers
             vm.EscrowNo = $"E-{order.OrderId:D5}";
 
             return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Cancel(int orderId, string? reason)
+        {
+            try
+            {
+                _orderService.CancelOrder(orderId, CurrentUserId, reason);
+                TempData["Success"] = "تم إلغاء الطلب وإعادة المبلغ إلى رصيدك.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Details), new { id = orderId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> OpenDispute(int orderId, string reason, string description, IFormFile? evidenceFile)
+        {
+            try
+            {
+                string? evidenceUrl = null;
+                if (evidenceFile != null && evidenceFile.Length > 0)
+                {
+                    var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                    var folder = Path.Combine(webRoot, "uploads", "disputes");
+                    Directory.CreateDirectory(folder);
+
+                    var fileName = $"{Guid.NewGuid()}{Path.GetExtension(evidenceFile.FileName)}";
+                    var fullPath = Path.Combine(folder, fileName);
+
+                    using var stream = new FileStream(fullPath, FileMode.Create);
+                    await evidenceFile.CopyToAsync(stream);
+
+                    evidenceUrl = $"/uploads/disputes/{fileName}";
+                }
+
+                _disputeService.OpenDispute(CurrentUserId, orderId, reason, description, evidenceUrl);
+                TempData["Success"] = "تم فتح النزاع وإيقاف تحرير الضمان لحين مراجعة الإدارة.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Details), new { id = orderId });
         }
 
         private static T Fill<T>(T vm, Order o) where T : OrderRowVM

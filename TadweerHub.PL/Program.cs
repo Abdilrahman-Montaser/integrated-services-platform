@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TadweerHub.BLL.Services.Classes;
 using TadweerHub.BLL.Services.Interfaces;
+using TadweerHub.BLL.Settings;
 using TadweerHub.DAL.Contexts;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Repositories.Classes;
@@ -53,7 +54,18 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IWalletService, WalletService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
+builder.Services.AddScoped<IFactoryService, FactoryService>();
+builder.Services.AddScoped<ILotService, LotService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IDisputeService, DisputeService>();
 
+var paymobSettings = builder.Configuration.GetSection("Paymob").Get<TadweerHub.BLL.Settings.PaymobSettings>()
+    ?? new TadweerHub.BLL.Settings.PaymobSettings();
+builder.Services.AddSingleton(paymobSettings);
+var platformSettings = builder.Configuration.GetSection("Platform").Get<PlatformSettings>()
+    ?? new PlatformSettings();
+builder.Services.AddSingleton(platformSettings);
+builder.Services.AddHttpClient<IPaymobService, PaymobService>();
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();

@@ -43,11 +43,11 @@
     </div>
 
     @* التابات شكل بس لحد ما نعمل فلترة *@
-    <div class="tabs-tw">
-        <a href="#" class="active">الكل<span class="mono">@Model.Count</span></a>
-        <a href="#">مصانع<span class="mono">@factories</span></a>
-        <a href="#">ورش<span class="mono">@workshops</span></a>
-        <a href="#">سائقون<span class="mono">@drivers</span></a>
+    <div class="tabs-tw" id="roleTabs">
+        <a href="#" data-filter="all" class="active">الكل<span class="mono">@Model.Count</span></a>
+        <a href="#" data-filter="factory">مصانع<span class="mono">@factories</span></a>
+        <a href="#" data-filter="workshop">ورش<span class="mono">@workshops</span></a>
+        <a href="#" data-filter="driver">سائقون<span class="mono">@drivers</span></a>
     </div>
 
     @if (TempData["Success"] != null)
@@ -73,7 +73,7 @@
             <tbody>
                 @foreach (var a in Model)
                 {
-                    <tr>
+                    <tr data-role="@a.Role">
                         <td>
                             <div class="d-flex align-items-center gap-3">
                                 <span class="avatar">@Initials(a.Name)</span>
@@ -120,3 +120,17 @@
     </div>
 
 </section>
+
+<script>
+    document.querySelectorAll('#roleTabs a').forEach(tab => {
+        tab.addEventListener('click', e => {
+            e.preventDefault();
+            document.querySelectorAll('#roleTabs a').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const role = tab.dataset.filter;
+            document.querySelectorAll('.tw-table tbody tr').forEach(row => {
+                row.style.display = (role === 'all' || row.dataset.role === role) ? '' : 'none';
+            });
+        });
+    });
+</script>

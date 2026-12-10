@@ -223,40 +223,54 @@ namespace TadweerHub.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DisputeId"));
 
-                    b.Property<DateTime>("OpenedAt")
+                    b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
 
-                    b.Property<int>("OpenedBy")
-                        .HasColumnType("int");
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EvidenceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
 
+                    b.Property<int>("RaisedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Reason")
                         .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("Resolution")
+                    b.Property<string>("ResolutionNote")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ResolvedByAdminId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("nvarchar(max)")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
                         .HasDefaultValue("Open");
 
                     b.HasKey("DisputeId");
 
-                    b.HasIndex("OpenedBy");
+                    b.HasIndex("OrderId")
+                        .IsUnique();
 
-                    b.HasIndex("OrderId");
+                    b.HasIndex("RaisedByUserId");
 
                     b.ToTable("Disputes", (string)null);
                 });
@@ -509,6 +523,13 @@ namespace TadweerHub.DAL.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("info");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -967,21 +988,21 @@ namespace TadweerHub.DAL.Migrations
 
             modelBuilder.Entity("TadweerHub.DAL.Entities.Dispute", b =>
                 {
-                    b.HasOne("TadweerHub.DAL.Entities.User", "OpenedByUser")
-                        .WithMany()
-                        .HasForeignKey("OpenedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("TadweerHub.DAL.Entities.Order", "Order")
                         .WithMany()
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("OpenedByUser");
+                    b.HasOne("TadweerHub.DAL.Entities.User", "RaisedByUser")
+                        .WithMany()
+                        .HasForeignKey("RaisedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Order");
+
+                    b.Navigation("RaisedByUser");
                 });
 
             modelBuilder.Entity("TadweerHub.DAL.Entities.Driver", b =>

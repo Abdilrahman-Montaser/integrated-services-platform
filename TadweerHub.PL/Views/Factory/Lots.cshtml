@@ -4,10 +4,11 @@
     var inv = CultureInfo.InvariantCulture;
 }
 
+<section class="container-tw" style="padding-top:40px">
 <div class="page-head">
     <div>
         <h1>لوطاتي</h1>
-        <p><span class="mono">@Model.Count</span> لوطات مسجلة باسم مصنع النيل للنسيج</p>
+        <p><span class="mono">@Model.Count</span> لوطات مسجلة باسم @(ViewBag.FactoryName ?? "المصنع")</p>
     </div>
     <a asp-controller="Factory" asp-action="CreateLot" class="btn btn-tw-primary">
         <i class="bi bi-plus-circle"></i> إضافة لوط جديد
@@ -60,10 +61,9 @@
                     <td>
                         @if (l.Status == "draft")
                         {
-                            <form asp-controller="Factory" asp-action="PublishLot" method="post">
-                                <input type="hidden" name="code" value="@l.Code" />
+                            <form asp-controller="Factory" asp-action="PublishLot" asp-route-code="@l.Code" method="post" class="d-inline">
                                 <button type="submit" class="btn btn-tw-primary btn-sm">
-                                    <i class="bi bi-send"></i> نشر الآن
+                                    <i class="bi bi-send"></i> نشر في السوق
                                 </button>
                             </form>
                         }

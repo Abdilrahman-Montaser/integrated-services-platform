@@ -4,7 +4,9 @@
     {
         Wallet,
         BankTransfer,
-        Cash
+        Cash,
+        Payment,
+        Paymob
     }
 }
 

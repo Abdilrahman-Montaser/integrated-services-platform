@@ -30,9 +30,46 @@
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-tw-ghost" onclick="window.print()"><i class="bi bi-printer"></i> طباعة</button>
-            <button type="button" class="btn btn-tw-danger"><i class="bi bi-flag"></i> فتح نزاع</button>
+            @if (Model.Status is "funded" or "transit")
+            {
+                <button type="button" class="btn btn-tw-danger" data-bs-toggle="modal" data-bs-target="#disputeModal">
+                    <i class="bi bi-flag"></i> فتح نزاع
+                </button>
+            }
+            @if (Model.Status == "funded" && string.IsNullOrEmpty(Model.DriverName))
+            {
+                <form asp-controller="Orders" asp-action="Cancel" method="post" class="d-flex gap-2 align-items-center">
+                    <input type="text" name="reason" class="form-control" placeholder="سبب الإلغاء (اختياري)" maxlength="500" />
+                    <input type="hidden" name="orderId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-tw-danger" onclick="return confirm('هل تريد إلغاء الطلب؟');">
+                        <i class="bi bi-x-circle"></i> إلغاء الطلب
+                    </button>
+                </form>
+            }
         </div>
     </div>
+
+    @if (TempData["Success"] != null)
+        {
+            <div class="note mb-4">
+                <i class="bi bi-check-circle-fill"></i>
+                <div>@TempData["Success"]</div>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="note mb-4" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
+                <i class="bi bi-exclamation-triangle-fill" style="color:var(--red)"></i>
+                <div>@TempData["Error"]</div>
+            </div>
+        }
+        @if (Model.Status == "disputed")
+        {
+            <div class="note mb-4" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
+                <i class="bi bi-shield-exclamation" style="color:var(--red)"></i>
+                <div><strong>هذا الطلب قيد النزاع:</strong> المبلغ مجمد في الضمان لحين مراجعة الإدارة واتخاذ القرار.</div>
+            </div>
+        }
 
     <div class="row g-4">
 
@@ -150,4 +187,44 @@
             </div>
         </div>
     </div>
+    @if (Model.Status is "funded" or "transit")
+    {
+        <div class="modal fade" id="disputeModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="background:var(--paper-2);border:1px solid var(--line);border-radius:16px">
+                    <form asp-controller="Orders" asp-action="OpenDispute" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="orderId" value="@Model.Id" />
+                        <div class="modal-header" style="border-bottom:1px dashed var(--line)">
+                            <h5 class="modal-title fw-bold">فتح نزاع على الطلب @Model.OrderNo</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">سبب النزاع</label>
+                                <select name="reason" class="form-select" required>
+                                    <option value="">-- اختر السبب --</option>
+                                    <option value="اختلاف الوزن الفعلي عن المعلن">اختلاف الوزن الفعلي عن المعلن</option>
+                                    <option value="اختلاف نوع الخامة أو اللون">اختلاف نوع الخامة أو اللون</option>
+                                    <option value="تلف أو عيوب في الأثواب">تلف أو عيوب في الأثواب</option>
+                                    <option value="تأخر شديد في التسليم">تأخر شديد في التسليم</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">تفاصيل المشكلة</label>
+                                <textarea name="description" rows="3" class="form-control" required placeholder="اشرح المشكلة بوضوح لمساعدة الإدارة في الفصل..."></textarea>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">صورة إثبات (اختياري)</label>
+                                <input type="file" name="evidenceFile" accept="image/*" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="modal-footer" style="border-top:1px dashed var(--line)">
+                            <button type="button" class="btn btn-tw-soft" data-bs-dismiss="modal">إلغاء</button>
+                            <button type="submit" class="btn btn-tw-danger">تأكيد فتح النزاع</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
 </section>

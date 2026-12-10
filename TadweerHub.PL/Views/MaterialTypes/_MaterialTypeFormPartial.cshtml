@@ -1,0 +1,25 @@
+@model TadweerHub.PL.ViewModels.MaterialTypes.MaterialTypeFormViewModel
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" placeholder="مثال: بلاستيك" />
+    <span asp-validation-for="Name" class="text-danger fs-13"></span>
+</div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Co2PerTon" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="Co2PerTon" class="form-control" type="number" step="0.01" min="0" />
+            <span class="input-group-text">طن</span>
+        </div>
+        <span asp-validation-for="Co2PerTon" class="text-danger fs-13"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="WaterLPerTon" class="form-label"></label>
+        <div class="input-group">
+            <input asp-for="WaterLPerTon" class="form-control" type="number" step="0.01" min="0" />
+            <span class="input-group-text">لتر</span>
+        </div>
+        <span asp-validation-for="WaterLPerTon" class="text-danger fs-13"></span>
+    </div>
+</div>

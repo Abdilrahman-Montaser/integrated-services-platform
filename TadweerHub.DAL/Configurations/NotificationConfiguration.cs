@@ -18,6 +18,10 @@ namespace TadweerHub.DAL.Configurations
             builder.Property(n => n.Message)
                 .IsRequired()
                 .HasMaxLength(1000);
+            builder.Property(n => n.Type)
+                .IsRequired()
+                .HasMaxLength(30)
+                .HasDefaultValue("info");
             builder.Property(n => n.IsRead)
                 .HasDefaultValue(false)
                 .IsRequired();

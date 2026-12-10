@@ -1,0 +1,25 @@
+@model TadweerHub.PL.ViewModels.MaterialTypes.MaterialTypeFormViewModel
+@{
+    ViewData["Title"] = "إضافة نوع خامة";
+}
+
+<section class="container-tw" style="padding-top:40px">
+    <div class="page-head">
+        <div><h1>إضافة نوع خامة</h1><p>أدخل بيانات الخامة ومؤشرات الأثر البيئي</p></div>
+        <a asp-action="Index" class="btn btn-tw-soft"><i class="bi bi-arrow-right"></i> العودة للقائمة</a>
+    </div>
+    <div class="tw-card tw-card-pad" style="max-width:760px">
+        <form asp-action="Create" method="post">
+            <partial name="_MaterialTypeFormPartial" model="Model" />
+            <div class="rule my-4"></div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-tw-primary"><i class="bi bi-check2"></i> حفظ الخامة</button>
+                <a asp-action="Index" class="btn btn-tw-soft">إلغاء</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

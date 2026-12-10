@@ -1,8 +1,10 @@
-﻿@model LotCardVM
+﻿@model TadweerHub.PL.ViewModels.Factory.CreateLotVM
 @{
     ViewData["Title"] = "إضافة لوط جديد";
+    var governorates = new[] { "القاهرة", "الجيزة", "الإسكندرية", "الغربية", "الشرقية", "القليوبية", "الدقهلية", "بورسعيد", "المحلة الكبرى", "العاشر من رمضان", "شبرا الخيمة" };
 }
 
+<section class="container-tw" style="padding-top:40px">
 <div class="page-head">
     <div>
         <h1>إضافة لوط جديد</h1>
@@ -13,38 +15,29 @@
     </a>
 </div>
 
-@if (TempData["Error"] != null)
-{
-    <div class="note mb-4" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
-        <i class="bi bi-exclamation-triangle-fill" style="color:var(--red)"></i>
-        <div>@TempData["Error"]</div>
-    </div>
-}
+<form asp-controller="Factory" asp-action="CreateLot" method="post" enctype="multipart/form-data" class="row g-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger fs-13"></div>
 
-<form asp-controller="Factory" asp-action="CreateLot" method="post" class="row g-4">
     <div class="col-lg-8">
         <div class="tw-card tw-card-pad">
             <h3 class="fs-5 mb-3">بيانات الخامة والكمية</h3>
 
             <div class="row g-3">
                 <div class="col-md-8">
-                    <label class="form-label">عنوان اللوط</label>
-                    <input asp-for="Name" class="form-control" placeholder="مثال: قطن سنجل ليكرا كحلي — بواقي تصدير" required />
+                    <label asp-for="Title" class="form-label">عنوان اللوط</label>
+                    <input asp-for="Title" class="form-control" placeholder="مثال: قطن سنجل ليكرا كحلي — بواقي تصدير" />
+                    <span asp-validation-for="Title" class="text-danger fs-12"></span>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">نوع الخامة</label>
-                    <select asp-for="Material" class="form-select">
-                        <option value="قطن">قطن</option>
-                        <option value="جينز">جينز / دنيم</option>
-                        <option value="بوليستر">بوليستر</option>
-                        <option value="كتان">كتان</option>
-                        <option value="صوف">صوف</option>
-                        <option value="فسكوز">فسكوز</option>
+                    <label asp-for="MaterialTypeId" class="form-label">نوع الخامة</label>
+                    <select asp-for="MaterialTypeId" asp-items="ViewBag.MaterialTypes" class="form-select">
+                        <option value="">-- اختر الخامة --</option>
                     </select>
+                    <span asp-validation-for="MaterialTypeId" class="text-danger fs-12"></span>
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label">حالة الفائض</label>
+                    <label asp-for="Condition" class="form-label">حالة الفائض</label>
                     <select asp-for="Condition" class="form-select">
                         <option value="أطوال كاملة">أطوال كاملة</option>
                         <option value="بواقي قص — جديد">بواقي قص — جديد</option>
@@ -53,38 +46,46 @@
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">اسم اللون</label>
-                    <input asp-for="ColorName" class="form-control" placeholder="مثال: كحلي غامق" required />
+                    <label asp-for="ColorName" class="form-label">اسم اللون</label>
+                    <input asp-for="ColorName" class="form-control" placeholder="مثال: كحلي غامق" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">درجة اللون (Swatch)</label>
+                    <label asp-for="ColorHex" class="form-label">درجة اللون (Swatch)</label>
                     <input asp-for="ColorHex" type="color" class="form-control form-control-color w-100" style="height:44px" />
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label">الوزن الإجمالي (كجم)</label>
-                    <input asp-for="WeightKg" type="number" step="1" min="1" class="form-control" placeholder="1000" dir="ltr" required />
+                    <label asp-for="WeightKg" class="form-label">الوزن الإجمالي (كجم)</label>
+                    <input asp-for="WeightKg" type="number" step="0.01" min="1" class="form-control" placeholder="1000" dir="ltr" />
+                    <span asp-validation-for="WeightKg" class="text-danger fs-12"></span>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">عدد الرولات (0 للقصاقيص)</label>
+                    <label asp-for="RollsCount" class="form-label">عدد الرولات (0 للقصاقيص)</label>
                     <input asp-for="RollsCount" type="number" min="0" class="form-control" placeholder="15" dir="ltr" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">السعر الإجمالي (ج.م)</label>
-                    <input asp-for="Price" type="number" step="1" min="1" class="form-control" placeholder="18000" dir="ltr" required />
+                    <label asp-for="TotalPrice" class="form-label">السعر الإجمالي (ج.م)</label>
+                    <input asp-for="TotalPrice" type="number" step="0.01" min="1" class="form-control" placeholder="18000" dir="ltr" />
+                    <span asp-validation-for="TotalPrice" class="text-danger fs-12"></span>
+                </div>
+
+                <div class="col-md-5">
+                    <label asp-for="Governorate" class="form-label">محافظة الاستلام</label>
+                    <select asp-for="Governorate" class="form-select">
+                        @foreach (var g in governorates)
+                        {
+                            <option value="@g">@g</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-7">
+                    <label asp-for="PickupAddress" class="form-label">عنوان الاستلام التفصيلي</label>
+                    <input asp-for="PickupAddress" class="form-control" placeholder="المنطقة الصناعية — قطعة رقم ..." />
                 </div>
 
                 <div class="col-12">
-                    <label class="form-label">محافظة الاستلام</label>
-                    <select asp-for="Governorate" class="form-select">
-                        <option value="المحلة الكبرى">المحلة الكبرى</option>
-                        <option value="العاشر من رمضان">العاشر من رمضان</option>
-                        <option value="الإسكندرية">الإسكندرية</option>
-                        <option value="شبرا الخيمة">شبرا الخيمة</option>
-                        <option value="القاهرة">القاهرة</option>
-                        <option value="الجيزة">الجيزة</option>
-                        <option value="بورسعيد">بورسعيد</option>
-                    </select>
+                    <label asp-for="Description" class="form-label">ملاحظات إضافية (اختياري)</label>
+                    <textarea asp-for="Description" rows="2" class="form-control" placeholder="تفاصيل التغليف أو مواعيد التحميل..."></textarea>
                 </div>
             </div>
         </div>
@@ -97,7 +98,7 @@
                 <i class="bi bi-camera"></i>
                 <b>ارفع صور الأثواب أو القصاقيص</b>
                 <span class="fs-12">PNG أو JPG بحد أقصى 5 ميجابايت</span>
-                <input type="file" class="d-none" accept="image/*" multiple />
+                <input asp-for="Images" type="file" class="d-none" accept="image/*" multiple />
             </label>
         </div>
 
@@ -116,3 +117,8 @@
         </div>
     </div>
 </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

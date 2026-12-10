@@ -19,56 +19,88 @@ public class WalletController : Controller
         _walletService = walletService;
         _userManager = userManager;
     }
-    private int GetCurrentUserId()
-    {
-        var user = _userManager.GetUserAsync(User).Result;
-        return user!.Id;
-    }
+
+    private int GetCurrentUserId() => int.Parse(_userManager.GetUserId(User)!);
+
     [HttpGet]
     public IActionResult Index()
     {
-        var wallet = _walletService.GetWallet(GetCurrentUserId());
+        int userId = GetCurrentUserId();
+        var wallet = _walletService.GetWallet(userId);
         var summary = new WalletSummaryVM
         {
             Available = wallet.AvailableBalance,
             Held = wallet.HeldBalance
         };
-        ViewBag.Transactions = _walletService.GetTransactions(GetCurrentUserId())
-                  .Select(ToVM)
-                  .ToList();
+        ViewBag.Transactions = _walletService.GetTransactions(userId)
+            .Select(ToVM)
+            .ToList();
 
         return View(summary);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Deposit(decimal amount)
+    [Authorize(Roles = "Workshop")]
+    public async Task<IActionResult> Deposit(decimal amount)
     {
+        try
         {
-            try
-            {
-                _walletService.Deposit(GetCurrentUserId(), amount);
-                TempData["Success"] = $"تم شحن {amount:N0} ج.م بنجاح في رصيدك المتاح.";
-            }
-            catch (InvalidOperationException ex)
-            {
-                TempData["Error"] = ex.Message;
-            }
+            var paymentUrl = await _walletService.InitiatePaymobDepositAsync(GetCurrentUserId(), amount);
+            return Redirect(paymentUrl);
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
             return RedirectToAction(nameof(Index));
         }
     }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult PaymobCallback()
+    {
+        var queryDict = Request.Query.ToDictionary(
+            k => k.Key,
+            v => v.Value.ToString());
+
+        bool ok = _walletService.ProcessPaymobCallback(queryDict, out string message);
+        TempData[ok ? "Success" : "Error"] = message;
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Factory,Driver,Admin")]
+    public IActionResult Withdraw(decimal amount, string payoutDestination)
+    {
+        try
+        {
+            _walletService.Withdraw(GetCurrentUserId(), amount, payoutDestination);
+            TempData["Success"] = $"تم تقديم طلب سحب {amount:N0} ج.م للمراجعة.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
     private static WalletTransactionVM ToVM(WalletTransaction t) => new()
     {
-        Date = t.CreatedAt,
-        Description = t.Type switch
-        {
-            TransactionType.Deposit => "شحن رصيد",
-            TransactionType.Withdrawal => "سحب رصيد",
-            TransactionType.EscrowHold => "حجز ضمان لطلب شراء",
-            TransactionType.EscrowRelease => "إفراج الضمان للمصنع",
-            TransactionType.Refund => "استرداد مبلغ",
-            _ => "حركة"
-        },
+        Date = t.CreatedAt.ToLocalTime(),
+        Description = !string.IsNullOrWhiteSpace(t.Note)
+            ? t.Note
+            : t.Type switch
+            {
+                TransactionType.Deposit => "شحن رصيد",
+                TransactionType.Withdrawal => "سحب رصيد",
+                TransactionType.EscrowHold => "حجز ضمان لطلب شراء",
+                TransactionType.EscrowRelease => "إفراج الضمان",
+                TransactionType.Refund => "استرداد مبلغ",
+                _ => "حركة مالية"
+            },
         OrderNo = t.Order?.OrderNo,
         Amount = t.Amount,
         Status = t.Status switch

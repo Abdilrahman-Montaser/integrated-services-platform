@@ -1,20 +1,92 @@
 ﻿@using Microsoft.AspNetCore.Identity
+@using TadweerHub.BLL.Services.Interfaces
 @inject UserManager<User> UserManager
+@inject INotificationService NotificationService
 @{
     var currentUser = await UserManager.GetUserAsync(User);
+    var userId = currentUser?.Id ?? 0;
     var fullName = currentUser?.FullName ?? "م";
     var initials = fullName.Length >= 2 ? fullName[..2] : "م";
+
+    var notifications = userId > 0
+        ? NotificationService.GetUserNotifications(userId, 10)
+        : new List<Notification>();
+    var unreadCount = userId > 0
+        ? NotificationService.GetUnreadCount(userId)
+        : 0;
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
 }
 <div class="topbar">
-    <div class="input-group" style="max-width:380px">
-        <span class="input-group-text"><i class="bi bi-search"></i></span>
-        <input class="form-control" placeholder="ابحث برقم طلب أو لوط…">
-    </div>
+    <form asp-controller="Lots" asp-action="Index" method="get" class="input-group">
+        <i class="bi bi-search"></i>
+        <input type="text" name="q" value="@Context.Request.Query["q"]" placeholder="ابحث عن خامة أو كود لوط أو مصنع..." />
+    </form>
     <div class="d-flex align-items-center gap-3">
-        <button type="button" class="btn btn-tw-ghost btn-icon position-relative" title="الإشعارات">
-            <i class="bi bi-bell"></i>
-            <span class="position-absolute rounded-circle" style="width:8px;height:8px;background:var(--terra);top:7px;left:8px"></span>
-        </button>
+        <div class="dropdown">
+            <button type="button"
+                    class="btn btn-tw-ghost btn-icon position-relative"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    title="الإشعارات">
+                <i class="bi bi-bell"></i>
+                @if (unreadCount > 0)
+                {
+                    <span class="position-absolute badge rounded-pill"
+                          style="background:var(--terra);color:#fff;font-size:10px;top:2px;left:2px;padding:2px 5px">
+                        @unreadCount
+                    </span>
+                }
+            </button>
+
+            <div class="dropdown-menu dropdown-menu-end p-0 shadow-sm"
+                 style="width:340px;max-height:420px;overflow-y:auto;background:var(--paper-2);border:1px solid var(--line);border-radius:12px">
+                <div class="d-flex align-items-center justify-content-between px-3 py-2"
+                     style="border-bottom:1px dashed var(--line)">
+                    <strong class="fs-13">الإشعارات (@unreadCount غير مقروء)</strong>
+                    @if (unreadCount > 0)
+                    {
+                        <form asp-controller="Notifications" asp-action="MarkAllRead" method="post" class="m-0">
+                            <input type="hidden" name="returnUrl" value="@currentUrl" />
+                            <button type="submit" class="btn btn-link p-0 fs-12 text-decoration-none">
+                                تعليم الكل كمقروء
+                            </button>
+                        </form>
+                    }
+                </div>
+
+                @if (!notifications.Any())
+                {
+                    <div class="p-4 text-center text-muted-tw fs-13">
+                        لا توجد إشعارات حتى الآن.
+                    </div>
+                }
+                else
+                {
+                    foreach (var n in notifications)
+                    {
+                        <div class="px-3 py-2"
+                             style="border-bottom:1px solid var(--line);background:@(n.IsRead ? "transparent" : "var(--paper-3)")">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="fw-semibold fs-13">@n.Title</div>
+                                @if (!n.IsRead)
+                                {
+                                    <form asp-controller="Notifications" asp-action="MarkRead" method="post" class="m-0">
+                                        <input type="hidden" name="id" value="@n.NotificationId" />
+                                        <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                        <button type="submit" class="btn btn-link p-0 fs-12" title="تعليم كمقروء">
+                                            <i class="bi bi-check2"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                            <div class="fs-12 text-muted-tw mt-1">@n.Message</div>
+                            <div class="fs-12 text-faint mt-1">@n.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
         <span class="avatar">@initials</span>
     </div>
 </div>

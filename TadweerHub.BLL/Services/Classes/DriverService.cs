@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 using System;
 using System.Collections.Generic;
 using System.Text;
 using TadweerHub.BLL.Services.Interfaces;
+using TadweerHub.BLL.Settings;
 using TadweerHub.DAL.Entities;
 using TadweerHub.DAL.Enums;
 using TadweerHub.DAL.Repositories.Classes;
@@ -12,16 +14,31 @@ namespace TadweerHub.BLL.Services.Classes
 {
     public class DriverService : IDriverService
     {
+        private const decimal WeightToleranceRate = 0.05m;
+        private const int MaxDeliveryCodeAttempts = 3;
+        private static readonly TimeSpan DeliveryCodeLifetime = TimeSpan.FromHours(48);
         private readonly IDriverRepository _driverRepository;
         private readonly IDeliveryRepository _deliveryRepository;
         private readonly IWalletRepository _walletRepository;
         private readonly IWalletTransactionRepository _transactionRepository;
-        public DriverService(IDriverRepository driverRepository, IDeliveryRepository deliveryRepository, IWalletRepository walletRepository, IWalletTransactionRepository walletTransactionRepository )
+        private readonly IUserRepository _userRepository;
+        private readonly INotificationService _notificationService;
+        private readonly PlatformSettings _platformSettings;
+        public DriverService(IDriverRepository driverRepository, 
+            IDeliveryRepository deliveryRepository, 
+            IWalletRepository walletRepository, 
+            IWalletTransactionRepository walletTransactionRepository ,
+            IUserRepository userRepository,
+            INotificationService notificationService,
+            PlatformSettings platformSettings)
         {
             _driverRepository = driverRepository;
             _deliveryRepository = deliveryRepository;
             _walletRepository = walletRepository;
             _transactionRepository = walletTransactionRepository;
+            _userRepository = userRepository;
+            _notificationService = notificationService;
+            _platformSettings = platformSettings;
         }
         public Driver GetProfile(int driverUserId)
         {
@@ -48,6 +65,9 @@ namespace TadweerHub.BLL.Services.Classes
             delivery.Status = DeliveryStatus.InTransit;
             delivery.StartedAt = DateTime.UtcNow;
             delivery.Order.Status = OrderStatus.InTransit;
+
+            _notificationService.Send(delivery.Order.WorkshopId, "تم تعيين سائق لطلبك", $"قبل السائق توصيل طلبك رقم {delivery.Order.OrderNo} وهو في الطريق للاستلام.", "delivery");
+            _notificationService.Send(delivery.Order.Lot.FactoryId, "سائق في الطريق للاستلام", $"تم تعيين سائق لاستلام اللوط الخاص بالطلب {delivery.Order.OrderNo}.", "delivery");
             try
             {
                 _deliveryRepository.Save();
@@ -72,10 +92,31 @@ namespace TadweerHub.BLL.Services.Classes
 
             var order = delivery.Order;
 
+            if (order.Status != OrderStatus.InTransit)
+                throw new InvalidOperationException("الطلب ده مش في مرحلة التسليم، مينفعش يتأكد استلامه.");
+            if (delivery.Status != DeliveryStatus.InTransit && delivery.Status != DeliveryStatus.HandedOver)
+                throw new InvalidOperationException("التوصيلة مش في حالة تسمح بتأكيد التسليم.");
+            if (_transactionRepository.HasEscrowSettled(order.OrderId))
+                throw new InvalidOperationException("تمت تسوية الضمان للطلب ده قبل كده.");
+            if (delivery.FailedAttempts >= MaxDeliveryCodeAttempts)
+                throw new InvalidOperationException("كود التسليم مقفول، اطلب من الورشة إصدار كود جديد.");
+            if (delivery.AssignedAt.Add(DeliveryCodeLifetime) < DateTime.UtcNow)
+                throw new InvalidOperationException("انتهت صلاحية كود التسليم، اطلب كوداً جديداً من الورشة.");
+
             // الكود غلط: نسجّل المحاولة ونرفض
             if (!string.Equals(delivery.DeliveryCode, deliveryCode?.Trim(), StringComparison.Ordinal))
             {
                 delivery.FailedAttempts++;
+                if (delivery.FailedAttempts >= MaxDeliveryCodeAttempts)
+                {
+                    delivery.DeliveryCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+                    delivery.FailedAttempts = 0;
+                    _notificationService.Send(
+                        order.WorkshopId,
+                        "تم إصدار كود تسليم جديد",
+                        $"تم إصدار كود تسليم جديد للطلب {order.OrderNo} بعد تجاوز عدد المحاولات المسموح.",
+                        "delivery");
+                }
                 _deliveryRepository.Save();
                 throw new InvalidOperationException(
                     $"كود التسليم غير صحيح للطلب {order.OrderNo}. اطلب الكود الصحيح من الورشة.");
@@ -90,8 +131,12 @@ namespace TadweerHub.BLL.Services.Classes
             var driverWallet = _walletRepository.GetByUserId(driverUserId)
                 ?? throw new InvalidOperationException("محفظة السائق غير موجودة.");
 
-            if (workshopWallet.HeldBalance < order.TotalAmount)
-                throw new InvalidOperationException("الرصيد المحجوز في الضمان غير كافٍ لإتمام التسليم.");
+            if (order.WeightKg > 0 && weighedKg is decimal actualWeight)
+            {
+                var variance = (actualWeight - order.WeightKg) / order.WeightKg;
+                if (Math.Abs(variance) > WeightToleranceRate)
+                    throw new InvalidOperationException("الوزن خارج نسبة السماح 5%، ويجب على الورشة فتح نزاع.");
+            }
 
             // توزيع المبلغ: سعر اللوط - عمولة المنصة للمصنع، وأجر التوصيل للسائق
             var factoryAmount = order.LotPrice - order.PlatformCommission;
@@ -100,6 +145,14 @@ namespace TadweerHub.BLL.Services.Classes
             workshopWallet.HeldBalance -= order.TotalAmount;
             factoryWallet.AvailableBalance += factoryAmount;
             driverWallet.AvailableBalance += driverAmount;
+
+            if (order.PlatformCommission > 0)
+            {
+                var adminWallet = _walletRepository.GetByUserId(_platformSettings.CommissionWalletUserId)
+                    ?? throw new InvalidOperationException("محفظة عمولة المنصة غير موجودة.");
+                adminWallet.AvailableBalance += order.PlatformCommission;
+                AddRelease(adminWallet.WalletId, order, order.PlatformCommission, $"عمولة المنصة (2%) من الطلب {order.OrderNo}", DateTime.UtcNow);
+            }
 
             var now = DateTime.UtcNow;
             AddRelease(workshopWallet.WalletId, order, -order.TotalAmount, "تحرير الضمان بعد تأكيد التسليم", now);
@@ -112,6 +165,9 @@ namespace TadweerHub.BLL.Services.Classes
             order.Status = OrderStatus.Completed;
             order.CompletedAt = now;
             lot.Status = LotStatus.Sold;
+
+            _notificationService.Send(order.WorkshopId, "تم تسليم الطلب بنجاح", $"تم تأكيد استلام الطلب {order.OrderNo} وإغلاق الضمان.", "delivery");
+            _notificationService.Send(order.Lot.FactoryId, "تم تحرير مستحقاتك", $"تم تسليم الطلب {order.OrderNo} وإضافة صافي المبلغ إلى محفظتك.", "wallet");
 
             try
             {

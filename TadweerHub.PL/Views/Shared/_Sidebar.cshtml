@@ -28,15 +28,20 @@
             ("bi-stack",        "لوطاتي",       "Factory", "Lots"),
             ("bi-plus-circle",  "إضافة لوط",    "Factory", "CreateLot"),
             ("bi-receipt",      "طلبات لوطاتي", "Factory", "Orders"),
+            ("bi-wallet2",      "المحفظة",      "Wallet",  "Index"),
         } :
         User.IsInRole("Driver") ? new[]
         {
-            ("bi-truck", "توصيلاتي", "Driver", "Index"),
+            ("bi-truck",   "توصيلاتي", "Driver", "Index"),
+            ("bi-wallet2", "المحفظة",  "Wallet", "Index"),
         } :
         User.IsInRole("Admin") ? new[]
         {
-            ("bi-speedometer2", "لوحة الإدارة",     "Admin", "Dashboard"),
-            ("bi-person-check", "الحسابات المعلّقة", "Admin", "Accounts"),
+            ("bi-speedometer2",        "لوحة الإدارة",     "Admin",  "Dashboard"),
+            ("bi-person-check",        "الحسابات المعلّقة", "Admin",  "Accounts"),
+            ("bi-exclamation-diamond", "النزاعات",         "Admin",  "Disputes"),
+            ("bi-tags",                 "أنواع الخامات",    "MaterialTypes", "Index"),
+            ("bi-wallet2",             "محفظة المنصة",     "Wallet", "Index"),
         } :
         Array.Empty<(string, string, string, string)>();
 }

@@ -1,15 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using TadweerHub.DAL.Entities;
+﻿using TadweerHub.DAL.Entities;
 
 namespace TadweerHub.BLL.Services.Interfaces
 {
     public interface IWalletService
     {
         Wallet GetWallet(int userId);
-        public IReadOnlyList<WalletTransaction> GetTransactions(int userId);
-        public void Deposit(int userId, decimal amount);
-
+        IReadOnlyList<WalletTransaction> GetTransactions(int userId);
+        Task<string> InitiatePaymobDepositAsync(int userId, decimal amount);
+        bool ProcessPaymobCallback(IDictionary<string, string> queryParams, out string message);
+        void Withdraw(int userId, decimal amount, string payoutDestination);
+        void ApproveWithdrawal(int transactionId);
+        void RejectWithdrawal(int transactionId, string? reason);
     }
 }

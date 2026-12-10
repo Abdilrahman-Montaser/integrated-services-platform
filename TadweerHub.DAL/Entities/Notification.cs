@@ -10,6 +10,8 @@
 
         public string Message { get; set; } = null!;
 
+        public string Type { get; set; } = "info";
+
         public bool IsRead { get; set; }
 
         public DateTime CreatedAt { get; set; }

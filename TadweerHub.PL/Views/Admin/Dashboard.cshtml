@@ -8,6 +8,7 @@
     var volume = Model.Sum(o => o.Total);
     var held = Model.Where(o => o.Status is "funded" or "transit" or "disputed").Sum(o => o.Total);
     var disputes = Model.Count(o => o.Status == "disputed");
+    var usersCount = ViewBag.FactoriesCount + ViewBag.WorkshopsCount + ViewBag.DriversCount;
 }
 
 <section class="container-tw" style="padding-top:40px">
@@ -31,14 +32,14 @@
         <div class="col-3">
             <div class="tw-card stat">
                 <div class="lbl"><i class="bi bi-people"></i> المستخدمين</div>
-                <div class="val">1,284</div>
-                <div class="delta text-muted-tw"><span class="mono">312</span> مصنع · <span class="mono">846</span> ورشة · <span class="mono">126</span> سائق</div>
+                <div class="val">@usersCount</div>
+                <div class="delta text-muted-tw"><span class="mono">@ViewBag.FactoriesCount</span> مصنع · <span class="mono">@ViewBag.WorkshopsCount</span> ورشة · <span class="mono">@ViewBag.DriversCount</span> سائق</div>
             </div>
         </div>
         <div class="col-3">
             <div class="tw-card stat">
                 <div class="lbl"><i class="bi bi-stack"></i> اللوطات</div>
-                <div><span class="val">339</span><span class="unit">نشط</span></div>
+                <div><span class="val">@(ViewBag.ActiveLotsCount ?? 0)</span><span class="unit">نشط</span></div>
                 <div class="delta">↑ <span class="mono">48</span> لوط جديد هذا الأسبوع</div>
             </div>
         </div>

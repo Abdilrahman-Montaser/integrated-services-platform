@@ -1,0 +1,72 @@
+@model TadweerHub.PL.ViewModels.MaterialTypes.MaterialTypeDashboardViewModel
+@{
+    ViewData["Title"] = "أنواع الخامات";
+    var inv = CultureInfo.InvariantCulture;
+}
+
+<section class="container-tw" style="padding-top:40px">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="note mb-4">@success</div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="note mb-4" style="color:var(--red)">@error</div>
+    }
+
+    <div class="page-head">
+        <div>
+            <h1>أنواع الخامات</h1>
+            <p>إدارة الخامات ومؤشرات الأثر البيئي المرتبطة بها</p>
+        </div>
+        <a asp-action="Create" class="btn btn-tw-primary"><i class="bi bi-plus-circle"></i> إضافة خامة</a>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-3"><div class="tw-card stat"><div class="lbl"><i class="bi bi-tags"></i> أنواع الخامات</div><div class="val">@Model.TotalMaterials</div><div class="delta">مسجلة في المنصة</div></div></div>
+        <div class="col-md-3"><div class="tw-card stat"><div class="lbl"><i class="bi bi-stack"></i> اللوطات المرتبطة</div><div class="val">@Model.TotalLinkedLots</div><div class="delta">مرتبطة بأنواع خامات</div></div></div>
+        <div class="col-md-3"><div class="tw-card stat"><div class="lbl"><i class="bi bi-cloud"></i> متوسط CO₂/طن</div><div class="val">@Model.AvgCo2PerTon.ToString("N1", inv)</div><div class="delta">طن مكافئ</div></div></div>
+        <div class="col-md-3"><div class="tw-card stat"><div class="lbl"><i class="bi bi-droplet"></i> متوسط المياه/طن</div><div class="val">@Model.AvgWaterLPerTon.ToString("N0", inv)</div><div class="delta">لتر لكل طن</div></div></div>
+    </div>
+
+    <div class="tw-card">
+        <div class="tw-card-head">
+            <h3>قائمة الخامات</h3>
+            <form asp-action="Index" method="get" class="d-flex gap-2">
+                <div class="input-group input-group-sm" style="width:260px">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input name="q" value="@Model.SearchQuery" class="form-control" placeholder="ابحث باسم الخامة" />
+                </div>
+                <button class="btn btn-tw-soft btn-sm" type="submit">بحث</button>
+            </form>
+        </div>
+
+        <table class="tw-table">
+            <thead><tr><th>الرقم</th><th>اسم الخامة</th><th>CO₂ لكل طن</th><th>المياه لكل طن</th><th>اللوطات المرتبطة</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="num">@item.MaterialTypeId</td>
+                        <td class="fw-semibold">@item.Name</td>
+                        <td class="num">@item.Co2PerTon.ToString("N2", inv)</td>
+                        <td class="num">@item.WaterLPerTon.ToString("N2", inv) لتر</td>
+                        <td><span class="pill pill-active">@item.LotsCount</span></td>
+                        <td>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a asp-action="Edit" asp-route-id="@item.MaterialTypeId" class="btn btn-tw-soft btn-sm"><i class="bi bi-pencil"></i> تعديل</a>
+                                <form asp-action="Delete" asp-route-id="@item.MaterialTypeId" method="post" class="m-0" onsubmit="return confirm('هل أنت متأكد من حذف نوع الخامة؟');">
+                                    <button type="submit" class="btn btn-tw-danger btn-sm"><i class="bi bi-trash"></i> حذف</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted-tw py-4">لا توجد خامات مطابقة.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

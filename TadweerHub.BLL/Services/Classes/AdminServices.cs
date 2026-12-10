@@ -13,13 +13,15 @@ namespace TadweerHub.BLL.Services.Classes
         private readonly IFactoryRepository _factoryRepository;
         private readonly IWorkshopRepository _workshopRepository;
         private readonly IDriverRepository _driverRepository;
+        private readonly INotificationService _notificationService;
         public AdminServices(
             IOrderRepository orderRepo,
             IRegistrationRequestRepository registrationRequestRepo,
             IUserRepository userRepository,
             IFactoryRepository factoryRepo,
             IWorkshopRepository workshopRepo,
-            IDriverRepository driverRepo
+            IDriverRepository driverRepo,
+            INotificationService notificationService
             )
         {
             _orderRepository = orderRepo;
@@ -28,6 +30,7 @@ namespace TadweerHub.BLL.Services.Classes
             _factoryRepository = factoryRepo;
             _workshopRepository = workshopRepo;
             _driverRepository = driverRepo;
+            _notificationService = notificationService;
         }
         public void ApproveAccount(int requestId)
         {
@@ -43,6 +46,7 @@ namespace TadweerHub.BLL.Services.Classes
             {
                 user.Status = UserStatus.Active;
                 _userRepository.Update(user);
+                _notificationService.Send(user.Id, "تم تفعيل حسابك", "تمت مراجعة مستنداتك والموافقة على تفعيل حسابك في تدوير هب.", "account");
             }
 
             _registrationRequestRepository.Save();
@@ -50,7 +54,7 @@ namespace TadweerHub.BLL.Services.Classes
 
         public List<Order> GetDashboardOrders()
         {
-            return _orderRepository.GetAll().ToList();
+            return _orderRepository.GetAllWithDetails();
         }
 
         public List<RegistrationRequest> GetPendingAccounts()
@@ -85,6 +89,7 @@ namespace TadweerHub.BLL.Services.Classes
             {
                 user.Status = UserStatus.Rejected;
                 _userRepository.Update(user);
+                _notificationService.Send(user.Id, "تم رفض طلب التفعيل", "يرجى مراجعة المستندات المرفوعة والتواصل مع الإدارة.", "account");
             }
 
             _registrationRequestRepository.Save();

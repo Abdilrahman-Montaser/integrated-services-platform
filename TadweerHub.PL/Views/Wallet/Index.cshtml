@@ -3,21 +3,43 @@
     ViewData["Title"] = "المحفظة";
     var inv = CultureInfo.InvariantCulture;
     var transactions = ViewBag.Transactions as List<WalletTransactionVM> ?? new();
+    bool isWorkshop = User.IsInRole("Workshop");
+    bool isAdmin = User.IsInRole("Admin");
 }
 
 <section class="container-tw" style="padding-top:40px">
 
     <div class="page-head">
         <div>
-            <h1>محفظة الضمان</h1>
-            <p>إدارة رصيد الورشة والمبالغ المحجوزة للطلبات الجارية.</p>
+            <h1>@(isAdmin ? "محفظة المنصة (العمولات)" : isWorkshop ? "محفظة الضمان" : "محفظة الأرباح")</h1>
+            <p>
+                @(isAdmin
+                    ? "متابعة عمولات المنصة (2%) المحصّلة من الصفقات المكتملة."
+                    : isWorkshop
+                        ? "إدارة رصيد الورشة والمبالغ المحجوزة للطلبات الجارية."
+                        : "متابعة مستحقاتك المحرّرة من الضمان وطلب سحب الرصيد.")
+            </p>
         </div>
-        <form asp-controller="Wallet" asp-action="Deposit" method="post" class="d-flex gap-2">
-            <input type="number" name="amount" value="25000" min="1" step="1" class="form-control" required/>
-            <button type="submit" class="btn btn-tw-primary">
-                <i class="bi bi-plus-circle"></i> شحن الرصيد
-            </button>
-        </form>
+
+        @if (isWorkshop)
+        {
+            <form asp-controller="Wallet" asp-action="Deposit" method="post" class="d-flex gap-2">
+                <input type="number" name="amount" value="25000" min="10" step="1" class="form-control" required dir="ltr" />
+                <button type="submit" class="btn btn-tw-primary text-nowrap">
+                    <i class="bi bi-credit-card"></i> شحن عبر Paymob
+                </button>
+            </form>
+        }
+        else
+        {
+            <form asp-controller="Wallet" asp-action="Withdraw" method="post" class="d-flex gap-2">
+                <input type="number" name="amount" max="@Model.Available" min="100" step="1" placeholder="المبلغ المراد سحبه" class="form-control" required dir="ltr" />
+                <input type="text" name="payoutDestination" maxlength="200" placeholder="وجهة الدفع" class="form-control" required />
+                <button type="submit" class="btn btn-tw-primary text-nowrap" @(Model.Available <= 0 ? "disabled" : "")>
+                    <i class="bi bi-box-arrow-up-right"></i> سحب الرصيد
+                </button>
+            </form>
+        }
     </div>
 
     @if (TempData["Success"] != null)
@@ -29,44 +51,47 @@
     }
     @if (TempData["Error"] != null)
     {
-        <div class="note mb-4">
-            <i class="bi bi-exclamation-triangle-fill"></i>
+        <div class="note mb-4" style="background:var(--red-bg);border-color:#D9A79C;color:var(--red)">
+            <i class="bi bi-exclamation-triangle-fill" style="color:var(--red)"></i>
             <div>@TempData["Error"]</div>
         </div>
     }
 
     <!-- كروت الرصيد -->
     <div class="row g-4 mb-4">
-        <div class="col-md-4">
+        <div class="@(isWorkshop ? "col-md-4" : "col-md-6")">
             <div class="tw-card stat">
-                <div class="lbl"><i class="bi bi-wallet2"></i> الرصيد المتاح للشراء</div>
+                <div class="lbl"><i class="bi bi-wallet2"></i> @(isWorkshop ? "الرصيد المتاح للشراء" : "الرصيد المتاح للسحب")</div>
                 <div>
                     <span class="val" style="color:var(--green)">@Model.Available.ToString("N0", inv)</span>
                     <span class="unit">ج.م</span>
                 </div>
-                <div class="delta">جاهز لحجز لوطات جديدة فوراً</div>
+                <div class="delta">@(isWorkshop ? "جاهز لحجز لوطات جديدة فوراً" : "جاهز للتحويل لحسابك البنكي")</div>
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="tw-card stat">
-                <div class="lbl"><i class="bi bi-shield-lock"></i> المحجوز في الضمان (Escrow)</div>
-                <div>
-                    <span class="val" style="color:var(--blue)">@Model.Held.ToString("N0", inv)</span>
-                    <span class="unit">ج.م</span>
+        @if (isWorkshop)
+        {
+            <div class="col-md-4">
+                <div class="tw-card stat">
+                    <div class="lbl"><i class="bi bi-shield-lock"></i> المحجوز في الضمان (Escrow)</div>
+                    <div>
+                        <span class="val" style="color:var(--blue)">@Model.Held.ToString("N0", inv)</span>
+                        <span class="unit">ج.م</span>
+                    </div>
+                    <div class="delta" style="color:var(--blue)">يُحرَّر للمصنع عند إدخال السائق كود الاستلام</div>
                 </div>
-                <div class="delta" style="color:var(--blue)">يُحرَّر للمصنع عند إدخال السائق كود الاستلام</div>
             </div>
-        </div>
+        }
 
-        <div class="col-md-4">
+        <div class="@(isWorkshop ? "col-md-4" : "col-md-6")">
             <div class="tw-card stat">
                 <div class="lbl"><i class="bi bi-bank"></i> إجمالي رصيد المحفظة</div>
                 <div>
                     <span class="val">@Model.Total.ToString("N0", inv)</span>
                     <span class="unit">ج.م</span>
                 </div>
-                <div class="delta text-muted-tw">المتاح + المحجوز للطلبات النشطة</div>
+                <div class="delta text-muted-tw">@(isWorkshop ? "المتاح + المحجوز للطلبات النشطة" : "الرصيد الفعلي الحالي")</div>
             </div>
         </div>
     </div>

@@ -125,10 +125,12 @@ namespace TadweerHub.BLL.Services.Classes
 
             if (order.PlatformCommission > 0)
             {
-                var adminWallet = _walletRepository.GetByUserId(_platformSettings.CommissionWalletUserId)
-                    ?? throw new InvalidOperationException("محفظة عمولة المنصة غير موجودة.");
-                adminWallet.AvailableBalance += order.PlatformCommission;
-                AddRelease(adminWallet.WalletId, order, order.PlatformCommission, $"عمولة المنصة (2%) من الطلب {order.OrderNo}", DateTime.UtcNow);
+                var commissionUser = _userRepository.GetByEmail(_platformSettings.CommissionWalletEmail)
+                    ?? throw new InvalidOperationException($"حساب عمولة المنصة بالبريد {_platformSettings.CommissionWalletEmail} غير موجود.");
+                var platformWallet = _walletRepository.GetByUserId(commissionUser.Id)
+                    ?? throw new InvalidOperationException("محفظة حساب عمولة المنصة غير موجودة.");
+                platformWallet.AvailableBalance += order.PlatformCommission;
+                AddRelease(platformWallet.WalletId, order, order.PlatformCommission, $"عمولة المنصة (2%) من الطلب {order.OrderNo}", DateTime.UtcNow);
             }
 
             var now = DateTime.UtcNow;

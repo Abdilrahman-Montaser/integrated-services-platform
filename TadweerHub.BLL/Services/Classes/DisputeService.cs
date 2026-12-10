@@ -74,8 +74,8 @@ namespace TadweerHub.BLL.Services.Classes
                 $"فتحت الورشة نزاعاً على الطلب {order.OrderNo} بسبب: {dispute.Reason}",
                 "dispute");
 
-            var platformAdmin = _userRepo.GetById(_platformSettings.CommissionWalletUserId)
-                ?? throw new InvalidOperationException("حساب منصة الإدارة غير موجود.");
+            var platformAdmin = _userRepo.GetByEmail(_platformSettings.CommissionWalletEmail)
+                ?? throw new InvalidOperationException($"حساب منصة الإدارة بالبريد {_platformSettings.CommissionWalletEmail} غير موجود.");
 
             _notificationService.Send(
                 platformAdmin.Id,
@@ -212,15 +212,17 @@ namespace TadweerHub.BLL.Services.Classes
                     });
                 }
 
-                // عمولة المنصة للأدمن
+                // عمولة المنصة لحساب المنصة المكوّن
                 if (order.PlatformCommission > 0)
                 {
-                    var adminWallet = _walletRepo.GetByUserId(_platformSettings.CommissionWalletUserId)
-                        ?? throw new InvalidOperationException("محفظة عمولة المنصة غير موجودة.");
-                    adminWallet.AvailableBalance += order.PlatformCommission;
+                    var commissionUser = _userRepo.GetByEmail(_platformSettings.CommissionWalletEmail)
+                        ?? throw new InvalidOperationException($"حساب عمولة المنصة بالبريد {_platformSettings.CommissionWalletEmail} غير موجود.");
+                    var commissionWallet = _walletRepo.GetByUserId(commissionUser.Id)
+                        ?? throw new InvalidOperationException("محفظة حساب عمولة المنصة غير موجودة.");
+                    commissionWallet.AvailableBalance += order.PlatformCommission;
                     _transactionRepo.Add(new WalletTransaction
                     {
-                        WalletId = adminWallet.WalletId,
+                        WalletId = commissionWallet.WalletId,
                         OrderId = order.OrderId,
                         Type = TransactionType.EscrowRelease,
                         Amount = order.PlatformCommission,

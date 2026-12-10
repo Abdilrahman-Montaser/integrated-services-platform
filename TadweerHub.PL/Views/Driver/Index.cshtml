@@ -65,8 +65,9 @@
                     <tr>
                         <th>رقم الطلب</th>
                         <th>اللوط</th>
-                        <th>من (المصنع)</th>
-                        <th>إلى (الورشة)</th>
+                        <th>عنوان الاستلام (المصنع)</th>
+                        <th>عنوان التسليم (الورشة)</th>
+                        <th>تفاصيل الحمولة</th>
                         <th>الوزن</th>
                         <th>أجر التوصيل</th>
                         <th style="width:150px"></th>
@@ -78,8 +79,22 @@
                         <tr>
                             <td class="num fw-semibold fs-13">@o.OrderNo</td>
                             <td class="fw-semibold">@o.LotName</td>
-                            <td class="fs-13">@o.Factory</td>
-                            <td class="fs-13">@o.Workshop</td>
+                            <td class="fs-13">
+                                <strong>@o.Factory</strong><br />
+                                <span class="text-muted-tw">@(string.IsNullOrWhiteSpace(o.FactoryAddress) ? "العنوان غير محدد" : o.FactoryAddress)</span>
+                            </td>
+                            <td class="fs-13">
+                                <strong>@o.Workshop</strong><br />
+                                <span class="text-muted-tw">@(string.IsNullOrWhiteSpace(o.WorkshopAddress) ? "العنوان غير محدد" : o.WorkshopAddress)</span>
+                            </td>
+                            <td class="fs-13">
+                                <strong>@(string.IsNullOrWhiteSpace(o.MaterialType) ? "خامة" : o.MaterialType)</strong>
+                                @if (!string.IsNullOrWhiteSpace(o.Description))
+                                {
+                                    <br /><span class="text-muted-tw">@o.Description</span>
+                                }
+                                <br /><span class="text-muted-tw">الحالة: @o.Condition · الرولات: @o.RollsCount</span>
+                            </td>
                             <td class="num fs-13">@o.WeightKg.ToString("N0", inv) كجم</td>
                             <td><span class="num fw-semibold" style="color:var(--green)">@o.DeliveryFee.ToString("N0", inv)</span> <span class="cur">ج.م</span></td>
                             <td>

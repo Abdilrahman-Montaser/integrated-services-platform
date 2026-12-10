@@ -1,10 +1,19 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @inject UserManager<User> UserManager
+@inject TadweerHub.DAL.Repositories.Interfaces.IFactoryRepository FactoryRepository
+@inject TadweerHub.DAL.Repositories.Interfaces.IWorkshopRepository WorkshopRepository
+@inject TadweerHub.DAL.Repositories.Interfaces.IDriverRepository DriverRepository
 @{
     var currentUser = await UserManager.GetUserAsync(User);
     var fullName = currentUser?.FullName ?? "مستخدم";
     var initials = fullName.Length >= 2 ? fullName[..2] : "م";
     var email = currentUser?.Email ?? "";
+    var userId = currentUser?.Id ?? 0;
+    var factory = User.IsInRole("Factory") ? FactoryRepository.GetByUserId(userId) : null;
+    var workshop = User.IsInRole("Workshop") ? WorkshopRepository.GetByUserId(userId) : null;
+    var driver = User.IsInRole("Driver") ? DriverRepository.GetByUserId(userId) : null;
+    var entityName = factory?.CompanyName ?? workshop?.WorkshopName;
+    var governorate = factory?.Governorate ?? workshop?.Governorate ?? driver?.Governorate;
 
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
@@ -52,6 +61,21 @@
     </a>
 
     <div class="side-role">@roleLabel</div>
+
+    @if (!User.IsInRole("Admin"))
+    {
+        <div class="side-profile">
+            @if (!string.IsNullOrWhiteSpace(entityName))
+            {
+                <div class="fw-semibold fs-13">@entityName</div>
+            }
+            <div class="fs-12 text-faint">@fullName</div>
+            @if (!string.IsNullOrWhiteSpace(governorate))
+            {
+                <div class="fs-12 text-faint"><i class="bi bi-geo-alt"></i> @governorate</div>
+            }
+        </div>
+    }
 
     @foreach (var item in items)
     {

@@ -130,7 +130,18 @@ public class DriverController : Controller
             },
             CreatedAt = o.CreatedAt,
             Factory = o.Lot.Factory?.CompanyName ?? "",
+            FactoryAddress = !string.IsNullOrWhiteSpace(o.Lot.PickupAddress)
+                ? o.Lot.PickupAddress
+                : o.Lot.Factory?.Address ?? "",
             Workshop = o.Workshop?.WorkshopName ?? "",
+            WorkshopAddress = !string.IsNullOrWhiteSpace(o.DeliveryAddress)
+                ? o.DeliveryAddress
+                : o.Workshop?.Address ?? "",
+            MaterialType = o.Lot.MaterialType?.Name ?? "",
+            Description = o.Lot.Description ?? "",
+            Condition = o.Lot.Condition ?? "",
+            RollsCount = o.Lot.RollsCount,
+            PickupAddress = o.Lot.PickupAddress ?? "",
             WeighbridgeImageUrl = d.WeighbridgeImageUrl,
             // كود التسليم عمداً فاضي: الورشة هي اللي بتدّيه للسائق، مينفعش يظهر له
             DeliveryCode = ""

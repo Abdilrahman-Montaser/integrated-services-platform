@@ -21,7 +21,14 @@ public class OrderRowVM
     public DateTime CreatedAt { get; set; }
 
     public string Factory { get; set; } = "";
+    public string FactoryAddress { get; set; } = "";
     public string Workshop { get; set; } = "";
+    public string WorkshopAddress { get; set; } = "";
+    public string MaterialType { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Condition { get; set; } = "";
+    public int RollsCount { get; set; }
+    public string PickupAddress { get; set; } = "";
     public string? DriverName { get; set; }
     public string DeliveryCode { get; set; } = "";   // 6 أرقام: الورشة تشوفه والسائق يدخله
     public string? WeighbridgeImageUrl { get; set; }

@@ -227,3 +227,25 @@ a{color:var(--green)}
 .proto-sw .menu a:hover{background:var(--sand-2)}
 .proto-sw .menu a.on{background:var(--green);color:#fff}
 .proto-sw .menu a .mono{opacity:.6;width:22px}
+
+/* ---------- Wallet: deposit / withdraw blocks ---------- */
+.wallet-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.wallet-actions.wallet-actions-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wallet-actions .tw-card-head h3{display:flex;align-items:center;gap:8px}
+.wallet-actions .tw-card-head h3 .bi{font-size:16px;color:var(--muted)}
+.wallet-form{display:flex;flex-direction:column;gap:14px}
+.wallet-form-row{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+.wallet-form-row .form-control,
+.wallet-form-row .form-select{flex:1 1 170px;width:auto;max-width:240px;min-width:0}
+.wallet-form-row .wallet-grow{flex:1 1 240px;min-width:0}
+.wallet-form-row .wallet-grow .form-control{flex:1 1 auto;width:100%;max-width:none}
+.wallet-form-row .btn{flex:0 0 auto}
+@media (max-width:1199.98px){
+  .wallet-actions.wallet-actions-two{grid-template-columns:1fr}
+}
+@media (max-width:575.98px){
+  .wallet-form-row{gap:10px;flex-wrap:wrap}
+  .wallet-form-row .form-control,
+  .wallet-form-row .form-select{flex:1 1 100%;max-width:none}
+  .wallet-form-row .btn{width:100%}
+}
